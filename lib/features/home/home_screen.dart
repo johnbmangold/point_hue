@@ -134,34 +134,28 @@ class HomeScreen extends ConsumerWidget {
             },
             onSave: () {
               if (isAlreadySaved) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  PointHueSnackBar.create(
-                    context: context,
-                    message: 'Already in library',
-                    icon: Icons.info_outline,
-                    duration: const Duration(seconds: 1),
-                  ),
+                PointHueSnackBar.show(
+                  context: context,
+                  message: 'Already in library',
+                  icon: Icons.info_outline,
+                  duration: const Duration(seconds: 1),
                 );
                 return;
               }
               libraryNotifier.saveColor(colorModel);
-              ScaffoldMessenger.of(context).showSnackBar(
-                PointHueSnackBar.create(
-                  context: context,
-                  message: 'Color saved to library!',
-                  icon: Icons.check_circle,
-                ),
+              PointHueSnackBar.show(
+                context: context,
+                message: 'Color saved to library!',
+                icon: Icons.check_circle,
               );
             },
             onCopyHex: () {
               Clipboard.setData(ClipboardData(text: colorModel.hex));
-              ScaffoldMessenger.of(context).showSnackBar(
-                PointHueSnackBar.create(
-                  context: context,
-                  message: 'Copied ${colorModel.hex}',
-                  icon: Icons.copy,
-                  duration: const Duration(seconds: 1),
-                ),
+              PointHueSnackBar.show(
+                context: context,
+                message: 'Copied ${colorModel.hex}',
+                icon: Icons.copy,
+                duration: const Duration(seconds: 1),
               );
             },
           ),

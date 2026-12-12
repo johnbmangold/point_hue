@@ -116,6 +116,63 @@ void main() {
         .toList();
     expect(redHeroes.length, 1);
   });
+
+  testWidgets('History tab shows history-specific empty state', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          colorLibraryProvider.overrideWith(() => FakeEmptyLibraryNotifier()),
+          colorHistoryProvider.overrideWith(() => FakeHistoryNotifier()),
+        ],
+        child: MaterialApp(
+          theme: PointHueTheme.light,
+          home: const LibraryScreen(),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No scan history yet'), findsOneWidget);
+  });
+
+  testWidgets('Swipe to delete shows Undo action that restores color', (
+    tester,
+  ) async {
+    final notifier = FakeMutableLibraryNotifier([
+      const ColorModel(hex: '#FF0000', r: 255, g: 0, b: 0, name: 'Test Red'),
+    ]);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          colorLibraryProvider.overrideWith(() => notifier),
+          colorHistoryProvider.overrideWith(() => FakeHistoryNotifier()),
+        ],
+        child: MaterialApp(
+          theme: PointHueTheme.light,
+          home: const LibraryScreen(),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+    expect(find.text('Test Red'), findsOneWidget);
+
+    await tester.drag(find.byType(Dismissible), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Test Red'), findsNothing);
+    expect(find.text('Undo'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Test Red'), findsOneWidget);
+  });
 }
 
 class FakeLibraryNotifier extends ColorLibraryNotifier {
@@ -147,4 +204,25 @@ class FakeDuplicateHistoryNotifier extends ColorHistoryNotifier {
 
   @override
   Future<List<ColorModel>> build() async => _items;
+}
+
+class FakeMutableLibraryNotifier extends ColorLibraryNotifier {
+  List<ColorModel> _items;
+  FakeMutableLibraryNotifier(List<ColorModel> initial)
+    : _items = List<ColorModel>.from(initial);
+
+  @override
+  Future<List<ColorModel>> build() async => _items;
+
+  @override
+  Future<void> removeColor(String hex) async {
+    _items = _items.where((c) => c.hex != hex).toList();
+    state = AsyncData(_items);
+  }
+
+  @override
+  Future<void> saveColor(ColorModel color) async {
+    _items = [color, ..._items];
+    state = AsyncData(_items);
+  }
 }

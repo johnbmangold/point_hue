@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:point_hue/features/color/color_model.dart';
@@ -107,12 +108,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                   );
                   if (confirmed == true && context.mounted) {
                     ref.read(colorHistoryProvider.notifier).clearHistory();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      PointHueSnackBar.create(
-                        context: context,
-                        message: 'History cleared',
-                        icon: Icons.delete_sweep,
-                      ),
+                    PointHueSnackBar.show(
+                      context: context,
+                      message: 'History cleared',
+                      icon: Icons.delete_sweep,
                     );
                   }
                 }
@@ -149,8 +148,19 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
               isGridView: _isGridView,
               isActiveTab: _tabController.index == 0,
               searchQuery: _searchController.text,
-              onDelete: (hex) {
-                ref.read(colorLibraryProvider.notifier).removeColor(hex);
+              onDelete: (color) {
+                ref.read(colorLibraryProvider.notifier).removeColor(color.hex);
+                PointHueSnackBar.show(
+                  context: context,
+                  message: '${color.name} removed',
+                  icon: Icons.delete_outline,
+                  action: SnackBarAction(
+                    label: 'Undo',
+                    onPressed: () {
+                      ref.read(colorLibraryProvider.notifier).saveColor(color);
+                    },
+                  ),
+                );
               },
               onRefresh: () async {
                 ref.invalidate(colorLibraryProvider);
@@ -180,7 +190,7 @@ class _ColorList extends ConsumerWidget {
   final bool isGridView;
   final bool isActiveTab;
   final String searchQuery;
-  final ValueChanged<String>? onDelete;
+  final ValueChanged<ColorModel>? onDelete;
   final Future<void> Function()? onRefresh;
 
   const _ColorList({
@@ -202,7 +212,7 @@ class _ColorList extends ConsumerWidget {
     return asyncData.when(
       data: (colors) {
         if (colors.isEmpty) {
-          return _EmptyState(theme: theme);
+          return _EmptyState(theme: theme, isHistory: showTimestamp);
         }
 
         final filtered = searchQuery.trim().isEmpty
@@ -251,10 +261,33 @@ class _ColorList extends ConsumerWidget {
             itemCount: filtered.length,
             itemBuilder: (context, index) {
               final color = filtered[index];
+              final isSaved = savedColors.any((c) => c.hex == color.hex);
               return _ColorGridCard(
                 color: color,
                 theme: theme,
+                showTimestamp: showTimestamp,
+                allowDelete: allowDelete,
+                isSaved: isSaved,
                 enableHero: isActiveTab && firstIndexByHex[color.hex] == index,
+                onSaveToggle: () {
+                  if (isSaved) {
+                    ref
+                        .read(colorLibraryProvider.notifier)
+                        .removeColor(color.hex);
+                    PointHueSnackBar.show(
+                      context: context,
+                      message: '${color.name} removed from library',
+                    );
+                  } else {
+                    ref.read(colorLibraryProvider.notifier).saveColor(color);
+                    PointHueSnackBar.show(
+                      context: context,
+                      message: '${color.name} saved to library',
+                      icon: Icons.check_circle,
+                    );
+                  }
+                },
+                onDelete: onDelete != null ? () => onDelete!(color) : null,
                 onTap: () {
                   final hexValue = color.hex.replaceAll('#', '');
                   ColorDetailRoute(hex: hexValue).go(context);
@@ -282,20 +315,16 @@ class _ColorList extends ConsumerWidget {
                     ref
                         .read(colorLibraryProvider.notifier)
                         .removeColor(color.hex);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      PointHueSnackBar.create(
-                        context: context,
-                        message: '${color.name} removed from library',
-                      ),
+                    PointHueSnackBar.show(
+                      context: context,
+                      message: '${color.name} removed from library',
                     );
                   } else {
                     ref.read(colorLibraryProvider.notifier).saveColor(color);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      PointHueSnackBar.create(
-                        context: context,
-                        message: '${color.name} saved to library',
-                        icon: Icons.check_circle,
-                      ),
+                    PointHueSnackBar.show(
+                      context: context,
+                      message: '${color.name} saved to library',
+                      icon: Icons.check_circle,
                     );
                   }
                 },
@@ -335,42 +364,107 @@ class _ColorList extends ConsumerWidget {
 class _ColorGridCard extends StatelessWidget {
   final ColorModel color;
   final ThemeData theme;
+  final bool showTimestamp;
+  final bool allowDelete;
+  final bool isSaved;
   final bool enableHero;
+  final VoidCallback? onSaveToggle;
+  final VoidCallback? onDelete;
   final VoidCallback onTap;
 
   const _ColorGridCard({
     required this.color,
     required this.theme,
+    this.showTimestamp = false,
+    this.allowDelete = false,
+    this.isSaved = false,
     this.enableHero = true,
+    this.onSaveToggle,
+    this.onDelete,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final currentColor = color.toColor();
+    final secondaryText = showTimestamp && color.timestamp != null
+        ? formatRelativeTime(color.timestamp!)
+        : color.rgbString;
     final swatch = Container(
       color: currentColor,
-      child: Align(
-        alignment: Alignment.topRight,
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: Colors.black38,
-              borderRadius: BorderRadius.circular(6),
+      child: Stack(
+        children: [
+          if (allowDelete && onDelete != null)
+            Positioned(
+              top: 4,
+              left: 4,
+              child: Material(
+                color: Colors.black38,
+                shape: const CircleBorder(),
+                child: IconButton(
+                  icon: const Icon(
+                    Icons.delete_outline,
+                    color: Colors.white,
+                    size: 16,
+                  ),
+                  tooltip: 'Remove from library',
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 28,
+                    minHeight: 28,
+                  ),
+                  onPressed: onDelete,
+                ),
+              ),
+            )
+          else if (showTimestamp && onSaveToggle != null)
+            Positioned(
+              top: 4,
+              left: 4,
+              child: Material(
+                color: Colors.black38,
+                shape: const CircleBorder(),
+                child: IconButton(
+                  icon: Icon(
+                    isSaved ? Icons.bookmark : Icons.bookmark_border,
+                    color: Colors.white,
+                    size: 16,
+                  ),
+                  tooltip: isSaved ? 'Remove from library' : 'Save to library',
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 28,
+                    minHeight: 28,
+                  ),
+                  onPressed: onSaveToggle,
+                ),
+              ),
             ),
-            child: Text(
-              color.hex,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 10,
-                fontFamily: 'monospace',
-                fontWeight: FontWeight.bold,
+          Align(
+            alignment: Alignment.topRight,
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.black38,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  color.hex,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontFamily: 'monospace',
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
 
@@ -421,10 +515,10 @@ class _ColorGridCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      color.rgbString,
+                      secondaryText,
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: theme.colorScheme.outline,
-                        fontFamily: 'monospace',
+                        fontFamily: showTimestamp ? null : 'monospace',
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -449,7 +543,7 @@ class _ColorCard extends StatelessWidget {
   final bool isSaved;
   final bool enableHero;
   final VoidCallback? onSaveToggle;
-  final ValueChanged<String>? onDelete;
+  final ValueChanged<ColorModel>? onDelete;
 
   const _ColorCard({
     required this.color,
@@ -548,14 +642,7 @@ class _ColorCard extends StatelessWidget {
           child: Icon(Icons.delete_outline, color: theme.colorScheme.onError),
         ),
         onDismissed: (_) {
-          onDelete?.call(color.hex);
-          ScaffoldMessenger.of(context).showSnackBar(
-            PointHueSnackBar.create(
-              context: context,
-              message: '${color.name} removed',
-              icon: Icons.delete_outline,
-            ),
-          );
+          onDelete?.call(color);
         },
         child: card,
       );
@@ -569,8 +656,9 @@ class _ColorCard extends StatelessWidget {
 /// helpful guidance.
 class _EmptyState extends StatelessWidget {
   final ThemeData theme;
+  final bool isHistory;
 
-  const _EmptyState({required this.theme});
+  const _EmptyState({required this.theme, this.isHistory = false});
 
   @override
   Widget build(BuildContext context) {
@@ -595,14 +683,14 @@ class _EmptyState extends StatelessWidget {
                 ),
               ),
               child: Icon(
-                Icons.palette_outlined,
+                isHistory ? Icons.history : Icons.palette_outlined,
                 size: 48,
                 color: theme.colorScheme.primary,
               ),
             ),
             const SizedBox(height: 20),
             Text(
-              'No colors yet',
+              isHistory ? 'No scan history yet' : 'No colors yet',
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: theme.colorScheme.onSurface,
@@ -610,8 +698,10 @@ class _EmptyState extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Point at something colorful, lock '
-              'the color, and tap save!',
+              isHistory
+                  ? 'Lock any detected color while scanning to record it here.'
+                  : 'Point at something colorful, lock '
+                        'the color, and tap save!',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.outline,
               ),
@@ -619,7 +709,13 @@ class _EmptyState extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             FilledButton.tonalIcon(
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: () {
+                if (GoRouter.maybeOf(context) != null) {
+                  const HomeRoute().go(context);
+                } else {
+                  Navigator.of(context).maybePop();
+                }
+              },
               icon: const Icon(Icons.camera_alt),
               label: const Text('Start Scanning'),
             ),

@@ -49,6 +49,7 @@ void main() {
     expect(find.text('Harmonies & Palette'), findsOneWidget);
     expect(find.text('Complementary'), findsOneWidget);
     expect(find.text('Analogous'), findsOneWidget);
+    expect(find.text('Triadic'), findsOneWidget);
     expect(find.text('Monochromatic Shades'), findsOneWidget);
 
     // Accessibility section

@@ -60,15 +60,23 @@ class ColorDetailScreen extends ConsumerWidget {
                 ref
                     .read(colorLibraryProvider.notifier)
                     .removeColor(colorModel.hex);
-                _showExportSnackbar(context, 'Removed from library');
+                _showExportSnackbar(
+                  context,
+                  'Removed from library',
+                  icon: Icons.delete_outline,
+                );
               } else {
                 ref.read(colorLibraryProvider.notifier).saveColor(colorModel);
-                _showExportSnackbar(context, 'Saved to library!');
+                _showExportSnackbar(
+                  context,
+                  'Saved to library!',
+                  icon: Icons.check_circle,
+                );
               }
             },
           ),
           IconButton(
-            icon: Icon(Icons.share, color: textColor),
+            icon: Icon(Icons.copy_all, color: textColor),
             tooltip: 'Copy color summary',
             onPressed: () {
               Clipboard.setData(
@@ -284,6 +292,26 @@ class ColorDetailScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 16),
                       Text(
+                        'Triadic',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: theme.colorScheme.outline,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          for (final harmonyColor in colorModel.triadic) ...[
+                            _HarmonySwatch(
+                              color: harmonyColor,
+                              onTap: () => _copyHex(context, harmonyColor),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
                         'Monochromatic Shades',
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: theme.colorScheme.outline,
@@ -295,21 +323,41 @@ class ColorDetailScreen extends ConsumerWidget {
                         children: [
                           for (final shade in colorModel.shades) ...[
                             Expanded(
-                              child: GestureDetector(
-                                onTap: () => _copyHex(context, shade),
-                                child: Container(
-                                  height: 44,
-                                  margin: const EdgeInsets.symmetric(
-                                    horizontal: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: shade,
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                      color: theme.dividerColor.withValues(
-                                        alpha: 0.3,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                ),
+                                child: InkWell(
+                                  onTap: () => _copyHex(context, shade),
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        height: 44,
+                                        decoration: BoxDecoration(
+                                          color: shade,
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                          border: Border.all(
+                                            color: theme.dividerColor
+                                                .withValues(alpha: 0.3),
+                                          ),
+                                        ),
                                       ),
-                                    ),
+                                      const SizedBox(height: 4),
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          _formatHex(shade),
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                                fontFamily: 'monospace',
+                                              ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
@@ -480,12 +528,15 @@ class ColorDetailScreen extends ConsumerWidget {
     return const ColorModel(hex: '#000000', r: 0, g: 0, b: 0, name: 'Unknown');
   }
 
+  String _formatHex(Color c) {
+    return '#${(c.r * 255).round().toRadixString(16).padLeft(2, '0')}'
+            '${(c.g * 255).round().toRadixString(16).padLeft(2, '0')}'
+            '${(c.b * 255).round().toRadixString(16).padLeft(2, '0')}'
+        .toUpperCase();
+  }
+
   void _copyHex(BuildContext context, Color c) {
-    final hexCode =
-        '#${(c.r * 255).round().toRadixString(16).padLeft(2, '0')}'
-                '${(c.g * 255).round().toRadixString(16).padLeft(2, '0')}'
-                '${(c.b * 255).round().toRadixString(16).padLeft(2, '0')}'
-            .toUpperCase();
+    final hexCode = _formatHex(c);
     Clipboard.setData(ClipboardData(text: hexCode));
     _showExportSnackbar(context, 'Copied $hexCode');
   }
@@ -498,14 +549,12 @@ class ColorDetailScreen extends ConsumerWidget {
     return (lighter + 0.05) / (darker + 0.05);
   }
 
-  void _showExportSnackbar(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      PointHueSnackBar.create(
-        context: context,
-        message: message,
-        icon: Icons.content_copy,
-      ),
-    );
+  void _showExportSnackbar(
+    BuildContext context,
+    String message, {
+    IconData icon = Icons.content_copy,
+  }) {
+    PointHueSnackBar.show(context: context, message: message, icon: icon);
   }
 }
 

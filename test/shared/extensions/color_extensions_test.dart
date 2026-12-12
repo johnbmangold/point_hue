@@ -7,7 +7,7 @@ void main() {
     test('identifies exact matches correctly', () {
       expect(ColorNames.matchColor(const Color(0xFFFF0000)).name, 'Red');
       expect(ColorNames.matchColor(const Color(0xFF0000FF)).name, 'Blue');
-      expect(ColorNames.matchColor(const Color(0xFF008000)).name, 'Ao');
+      expect(ColorNames.matchColor(const Color(0xFF008000)).name, 'Office green');
       expect(ColorNames.matchColor(const Color(0xFFFFFFFF)).name, 'White');
       expect(ColorNames.matchColor(const Color(0xFF000000)).name, 'Black');
 
@@ -40,10 +40,10 @@ void main() {
       // 0xFF00FF00 — Green is the primary name now
       // (Electric green was removed as duplicate)
       expect(ColorNames.matchColor(const Color(0xFF00FF00)).name, 'Green');
-      expect(ColorNames.matchColor(const Color(0xFF008000)).name, 'Ao');
+      expect(ColorNames.matchColor(const Color(0xFF008000)).name, 'Office green');
 
       // Cyan vs Sky Blue
-      expect(ColorNames.matchColor(const Color(0xFF00FFFF)).name, 'Aqua');
+      expect(ColorNames.matchColor(const Color(0xFF00FFFF)).name, 'Cyan');
       expect(ColorNames.matchColor(const Color(0xFF87CEEB)).name, 'Sky blue');
     });
 
@@ -78,7 +78,19 @@ void main() {
       );
 
       final all = ColorNames.search('');
-      expect(all.length, greaterThan(700));
+      expect(all.length, greaterThan(650));
+    });
+
+    test('contains no duplicate hex values', () {
+      final all = ColorNames.search('');
+      final seen = <Color>{};
+      for (final named in all) {
+        expect(
+          seen.add(named.color),
+          isTrue,
+          reason: 'Duplicate color value found for ${named.name}',
+        );
+      }
     });
   });
 }

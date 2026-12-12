@@ -260,4 +260,25 @@ class PointHueSnackBar {
       action: action,
     );
   }
+
+  /// Replaces any active snackbar and displays a new one immediately.
+  static void show({
+    required BuildContext context,
+    required String message,
+    IconData? icon,
+    Duration duration = const Duration(seconds: 2),
+    SnackBarAction? action,
+  }) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        create(
+          context: context,
+          message: message,
+          icon: icon,
+          duration: duration,
+          action: action,
+        ),
+      );
+  }
 }

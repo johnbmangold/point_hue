@@ -1,12 +1,14 @@
 import 'dart:developer' as developer;
 
 import 'package:camera/camera.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:point_hue/core/theme.dart';
 import 'package:point_hue/features/camera/camera_controller.dart';
 import 'package:point_hue/features/color/color_detector.dart';
+import 'package:point_hue/features/color/color_repository.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 /// Full-screen camera preview with overlay controls.
@@ -19,6 +21,9 @@ class CameraView extends ConsumerStatefulWidget {
 
 class _CameraViewState extends ConsumerState<CameraView>
     with WidgetsBindingObserver {
+  double _currentZoom = 1.0;
+  double _baseZoom = 1.0;
+
   @override
   void initState() {
     super.initState();
@@ -74,6 +79,23 @@ class _CameraViewState extends ConsumerState<CameraView>
     }
   }
 
+  Future<void> _handleZoom(CameraController controller, double scale) async {
+    try {
+      final minZoom = await controller.getMinZoomLevel();
+      final maxZoom = await controller.getMaxZoomLevel();
+      final targetZoom = (_baseZoom * scale).clamp(minZoom, maxZoom);
+      await controller.setZoomLevel(targetZoom);
+      _currentZoom = targetZoom;
+    } catch (e, s) {
+      developer.log(
+        'Error updating zoom level',
+        name: 'point_hue.camera_view',
+        error: e,
+        stackTrace: s,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(cameraProvider, (previous, next) {
@@ -81,6 +103,8 @@ class _CameraViewState extends ConsumerState<CameraView>
         if (state != null &&
             state.controller.value.isInitialized &&
             (previous?.value?.controller != state.controller)) {
+          _currentZoom = 1.0;
+          _baseZoom = 1.0;
           ref
               .read(colorDetectorProvider.notifier)
               .startDetection(state.controller);
@@ -97,18 +121,39 @@ class _CameraViewState extends ConsumerState<CameraView>
         if (state == null) {
           return _PermissionDeniedView(theme: theme);
         }
+        final isFrontCamera =
+            state.controller.value.description.lensDirection ==
+            CameraLensDirection.front;
         return Stack(
           fit: StackFit.expand,
           children: [
-            _AspectRatioCameraPreview(controller: state.controller),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                HapticFeedback.mediumImpact();
+                final currentColor = ref.read(colorDetectorProvider);
+                final wasLocked = currentColor.isLocked;
+                ref.read(colorDetectorProvider.notifier).toggleLock();
+                if (!wasLocked) {
+                  ref.read(colorHistoryProvider.notifier).addRecord(
+                    currentColor,
+                  );
+                }
+              },
+              onScaleStart: (_) => _baseZoom = _currentZoom,
+              onScaleUpdate: (details) {
+                if (details.pointerCount >= 2) {
+                  _handleZoom(state.controller, details.scale);
+                }
+              },
+              child: _AspectRatioCameraPreview(controller: state.controller),
+            ),
             const ReticleOverlay(),
             Positioned(
               top: MediaQuery.of(context).padding.top + 84,
               right: 16,
               child: Column(
                 children: [
-                  const ColorPreviewBubble(),
-                  const SizedBox(height: 16),
                   _CameraActionButton(
                     heroTag: 'flip_camera',
                     icon: Icons.flip_camera_ios,
@@ -119,19 +164,21 @@ class _CameraViewState extends ConsumerState<CameraView>
                       ref.read(cameraProvider.notifier).switchCamera();
                     },
                   ),
-                  const SizedBox(height: 16),
-                  _CameraActionButton(
-                    heroTag: 'toggle_flash',
-                    icon: state.isFlashOn ? Icons.flash_on : Icons.flash_off,
-                    isActive: state.isFlashOn,
-                    tooltip: state.isFlashOn
-                        ? 'Turn flash off'
-                        : 'Turn flash on',
-                    overlayTheme: overlay,
-                    onPressed: () {
-                      ref.read(cameraProvider.notifier).toggleFlash();
-                    },
-                  ),
+                  if (!isFrontCamera) ...[
+                    const SizedBox(height: 16),
+                    _CameraActionButton(
+                      heroTag: 'toggle_flash',
+                      icon: state.isFlashOn ? Icons.flash_on : Icons.flash_off,
+                      isActive: state.isFlashOn,
+                      tooltip: state.isFlashOn
+                          ? 'Turn flash off'
+                          : 'Turn flash on',
+                      overlayTheme: overlay,
+                      onPressed: () {
+                        ref.read(cameraProvider.notifier).toggleFlash();
+                      },
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -309,59 +356,6 @@ class _CameraActionButton extends StatelessWidget {
           icon,
           color: isActive ? Colors.black87 : overlayTheme.overlayIcon,
           size: 20,
-        ),
-      ),
-    );
-  }
-}
-
-/// Circular bubble showing the currently detected
-/// color with semantic description and ambient glow.
-class ColorPreviewBubble extends ConsumerWidget {
-  const ColorPreviewBubble({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colorModel = ref.watch(colorDetectorProvider);
-    final currentColor = colorModel.toColor();
-    final isLocked = colorModel.isLocked;
-
-    return Semantics(
-      label:
-          'Color preview: ${colorModel.name}, '
-          '${colorModel.hex}',
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOutCubic,
-        width: 84,
-        height: 84,
-        decoration: BoxDecoration(
-          color: currentColor,
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: isLocked ? const Color(0xFF00E5FF) : Colors.white,
-            width: isLocked ? 3.5 : 2.5,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: currentColor.withValues(alpha: 0.55),
-              blurRadius: 18,
-              spreadRadius: 2,
-              offset: const Offset(0, 4),
-            ),
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.4),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Center(
-          child: Icon(
-            Icons.colorize,
-            color: colorModel.contrastForeground,
-            size: 22,
-          ),
         ),
       ),
     );
