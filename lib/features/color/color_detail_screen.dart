@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:point_hue/features/color/color_model.dart';
 import 'package:point_hue/core/theme.dart';
 import 'package:point_hue/features/color/color_repository.dart';
+import 'package:point_hue/shared/extensions/color_extensions.dart';
 
 /// Screen displaying deep details about a single color,
 /// including color spaces, harmonies, and accessibility scores.
@@ -19,9 +20,10 @@ class ColorDetailScreen extends ConsumerWidget {
       ...ref.watch(colorHistoryProvider).value ?? [],
     ];
 
+    final normalizedHex = hex.replaceAll('#', '').toUpperCase();
     final colorModel = allColors.firstWhere(
-      (c) => c.hex.replaceAll('#', '').toLowerCase() == hex.toLowerCase(),
-      orElse: () => ColorModel(hex: '#$hex', r: 0, g: 0, b: 0, name: 'Unknown'),
+      (c) => c.hex.replaceAll('#', '').toUpperCase() == normalizedHex,
+      orElse: () => _colorModelFromHex(normalizedHex),
     );
 
     final color = colorModel.toColor();
@@ -402,7 +404,7 @@ class ColorDetailScreen extends ConsumerWidget {
                               Clipboard.setData(
                                 ClipboardData(
                                   text:
-                                      'Color(red: ${colorModel.r}/255, green: ${colorModel.g}/255, blue: ${colorModel.b}/255)',
+                                      'Color(red: ${colorModel.r}.0 / 255.0, green: ${colorModel.g}.0 / 255.0, blue: ${colorModel.b}.0 / 255.0)',
                                 ),
                               );
                               _showExportSnackbar(context, 'Swift Copied');
@@ -458,6 +460,24 @@ class ColorDetailScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  static ColorModel _colorModelFromHex(String normalizedHex) {
+    if (RegExp(r'^[0-9A-F]{6}$').hasMatch(normalizedHex)) {
+      final value = int.parse(normalizedHex, radix: 16);
+      final r = (value >> 16) & 0xFF;
+      final g = (value >> 8) & 0xFF;
+      final b = value & 0xFF;
+      final matched = ColorNames.matchColor(Color.fromARGB(255, r, g, b));
+      return ColorModel(
+        hex: '#$normalizedHex',
+        r: r,
+        g: g,
+        b: b,
+        name: matched.name,
+      );
+    }
+    return const ColorModel(hex: '#000000', r: 0, g: 0, b: 0, name: 'Unknown');
   }
 
   void _copyHex(BuildContext context, Color c) {

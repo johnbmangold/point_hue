@@ -116,5 +116,24 @@ void main() {
       final history = await container.read(colorHistoryProvider.future);
       expect(history.length, 20);
     });
+
+    test('skips corrupted JSON entries in library and history', () async {
+      const validJson =
+          '{"hex":"#FF0000","r":255,"g":0,"b":0,"name":"Red","isLocked":false}';
+      SharedPreferences.setMockInitialValues({
+        'color_library': [validJson, 'not-valid-json', '{"broken":true}'],
+        'color_history': ['{corrupt', validJson],
+      });
+      final localContainer = ProviderContainer();
+      addTearDown(localContainer.dispose);
+
+      final library = await localContainer.read(colorLibraryProvider.future);
+      final history = await localContainer.read(colorHistoryProvider.future);
+
+      expect(library.length, 1);
+      expect(library.first.hex, '#FF0000');
+      expect(history.length, 1);
+      expect(history.first.hex, '#FF0000');
+    });
   });
 }

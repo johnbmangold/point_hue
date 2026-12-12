@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -97,6 +98,70 @@ void main() {
     expect(find.text('FAIL'), findsOneWidget);
     expect(find.text('AAA'), findsOneWidget);
     expect(find.text('AA'), findsNothing);
+  });
+
+  testWidgets('ColorDetailScreen resolves unsaved live hex instead of Unknown', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          colorLibraryProvider.overrideWith(() => FakeLibraryNotifier([])),
+          colorHistoryProvider.overrideWith(() => FakeHistoryNotifier()),
+        ],
+        child: MaterialApp(
+          theme: PointHueTheme.light,
+          home: const ColorDetailScreen(hex: 'FF0000'),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    expect(find.text('Red'), findsOneWidget);
+    expect(find.text('#FF0000'), findsWidgets);
+    expect(find.text('RGB(255, 0, 0)'), findsOneWidget);
+    expect(find.text('Unknown'), findsNothing);
+  });
+
+  testWidgets('Swift export uses floating-point division', (tester) async {
+    String? copiedText;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.setData') {
+            final args = call.arguments as Map<dynamic, dynamic>;
+            copiedText = args['text'] as String?;
+          }
+          return null;
+        });
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null);
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          colorLibraryProvider.overrideWith(() => FakeLibraryNotifier([])),
+          colorHistoryProvider.overrideWith(() => FakeHistoryNotifier()),
+        ],
+        child: MaterialApp(
+          theme: PointHueTheme.light,
+          home: const ColorDetailScreen(hex: 'FF8000'),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Copy Swift'));
+    await tester.tap(find.text('Copy Swift'));
+    await tester.pump();
+
+    expect(
+      copiedText,
+      'Color(red: 255.0 / 255.0, green: 128.0 / 255.0, blue: 0.0 / 255.0)',
+    );
   });
 }
 

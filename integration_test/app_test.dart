@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:point_hue/core/router.dart';
+import 'package:point_hue/core/theme.dart';
 import 'package:point_hue/features/home/home_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -75,7 +76,13 @@ void main() {
   testWidgets('Full app flow', (tester) async {
     // Start app
     await tester.pumpWidget(
-      ProviderScope(child: MaterialApp.router(routerConfig: goRouter)),
+      ProviderScope(
+        child: MaterialApp.router(
+          theme: PointHueTheme.light,
+          darkTheme: PointHueTheme.dark,
+          routerConfig: goRouter,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -100,7 +107,7 @@ void main() {
     expect(find.byType(ColorInfoCard), findsOneWidget);
 
     // Toggle Flash (interact with camera controller)
-    await tester.tap(find.byIcon(Icons.flash_on));
+    await tester.tap(find.byIcon(Icons.flash_off));
     await tester.pump();
 
     // Lock color
@@ -110,7 +117,7 @@ void main() {
     expect(find.byIcon(Icons.lock), findsOneWidget);
 
     // Save color
-    await tester.tap(find.byIcon(Icons.save_outlined));
+    await tester.tap(find.byIcon(Icons.bookmark_outline));
     await tester.pump(); // Start animation
     await tester.pump(
       const Duration(milliseconds: 500),

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer' as developer;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,7 +15,7 @@ class ColorLibraryNotifier extends _$ColorLibraryNotifier {
   Future<List<ColorModel>> build() async {
     final prefs = await SharedPreferences.getInstance();
     final data = prefs.getStringList(_key) ?? [];
-    return data.map((e) => ColorModel.fromJson(jsonDecode(e))).toList();
+    return _decodeColorList(data);
   }
 
   Future<void> saveColor(ColorModel color) async {
@@ -53,7 +54,7 @@ class ColorHistoryNotifier extends _$ColorHistoryNotifier {
   Future<List<ColorModel>> build() async {
     final prefs = await SharedPreferences.getInstance();
     final data = prefs.getStringList(_key) ?? [];
-    return data.map((e) => ColorModel.fromJson(jsonDecode(e))).toList();
+    return _decodeColorList(data);
   }
 
   Future<void> addRecord(ColorModel color) async {
@@ -78,4 +79,24 @@ class ColorHistoryNotifier extends _$ColorHistoryNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_key);
   }
+}
+
+List<ColorModel> _decodeColorList(List<String> rawItems) {
+  final colors = <ColorModel>[];
+  for (final item in rawItems) {
+    try {
+      final decoded = jsonDecode(item);
+      if (decoded is Map<String, dynamic>) {
+        colors.add(ColorModel.fromJson(decoded));
+      }
+    } catch (e, s) {
+      developer.log(
+        'Skipping corrupted color entry in SharedPreferences',
+        name: 'point_hue.color_repository',
+        error: e,
+        stackTrace: s,
+      );
+    }
+  }
+  return colors;
 }

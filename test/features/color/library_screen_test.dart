@@ -82,6 +82,40 @@ void main() {
     // Verify empty state message
     expect(find.text('No colors yet'), findsOneWidget);
   });
+
+  testWidgets('LibraryScreen avoids Hero tag collisions across tabs and duplicates', (
+    tester,
+  ) async {
+    const red = ColorModel(hex: '#FF0000', r: 255, g: 0, b: 0, name: 'Red');
+    const blue = ColorModel(hex: '#0000FF', r: 0, g: 0, b: 255, name: 'Blue');
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          colorLibraryProvider.overrideWith(() => FakeLibraryNotifier()),
+          colorHistoryProvider.overrideWith(
+            () => FakeDuplicateHistoryNotifier([red, blue, red]),
+          ),
+        ],
+        child: MaterialApp(
+          theme: PointHueTheme.light,
+          home: const LibraryScreen(),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    // Switch to History tab where #FF0000 appears twice
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+
+    final redHeroes = tester
+        .widgetList<Hero>(find.byType(Hero))
+        .where((h) => h.tag == 'color-#FF0000')
+        .toList();
+    expect(redHeroes.length, 1);
+  });
 }
 
 class FakeLibraryNotifier extends ColorLibraryNotifier {
@@ -105,4 +139,12 @@ class FakeHistoryNotifier extends ColorHistoryNotifier {
   Future<List<ColorModel>> build() async {
     return [];
   }
+}
+
+class FakeDuplicateHistoryNotifier extends ColorHistoryNotifier {
+  final List<ColorModel> _items;
+  FakeDuplicateHistoryNotifier(this._items);
+
+  @override
+  Future<List<ColorModel>> build() async => _items;
 }

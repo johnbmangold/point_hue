@@ -15,13 +15,30 @@ class LibraryScreen extends ConsumerStatefulWidget {
   ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
 }
 
-class _LibraryScreenState extends ConsumerState<LibraryScreen> {
+class _LibraryScreenState extends ConsumerState<LibraryScreen>
+    with SingleTickerProviderStateMixin {
   bool _isGridView = false;
   bool _isSearching = false;
   final TextEditingController _searchController = TextEditingController();
+  late final TabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(_onTabChanged);
+  }
+
+  void _onTabChanged() {
+    if (!_tabController.indexIsChanging) {
+      setState(() {});
+    }
+  }
 
   @override
   void dispose() {
+    _tabController.removeListener(_onTabChanged);
+    _tabController.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -31,10 +48,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final libraryAsync = ref.watch(colorLibraryProvider);
     final historyAsync = ref.watch(colorHistoryProvider);
 
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        appBar: AppBar(
+    return Scaffold(
+      appBar: AppBar(
           title: _isSearching
               ? TextField(
                   controller: _searchController,
@@ -116,20 +131,23 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               ],
             ),
           ],
-          bottom: const TabBar(
-            tabs: [
+          bottom: TabBar(
+            controller: _tabController,
+            tabs: const [
               Tab(text: 'Saved'),
               Tab(text: 'History'),
             ],
           ),
         ),
         body: TabBarView(
+          controller: _tabController,
           children: [
             _ColorList(
               asyncData: libraryAsync,
               allowDelete: true,
               showTimestamp: false,
               isGridView: _isGridView,
+              isActiveTab: _tabController.index == 0,
               searchQuery: _searchController.text,
               onDelete: (hex) {
                 ref.read(colorLibraryProvider.notifier).removeColor(hex);
@@ -143,6 +161,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               allowDelete: false,
               showTimestamp: true,
               isGridView: _isGridView,
+              isActiveTab: _tabController.index == 1,
               searchQuery: _searchController.text,
               onRefresh: () async {
                 ref.invalidate(colorHistoryProvider);
@@ -150,8 +169,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             ),
           ],
         ),
-      ),
-    );
+      );
   }
 }
 
@@ -160,6 +178,7 @@ class _ColorList extends ConsumerWidget {
   final bool allowDelete;
   final bool showTimestamp;
   final bool isGridView;
+  final bool isActiveTab;
   final String searchQuery;
   final ValueChanged<String>? onDelete;
   final Future<void> Function()? onRefresh;
@@ -169,6 +188,7 @@ class _ColorList extends ConsumerWidget {
     this.allowDelete = false,
     this.showTimestamp = false,
     this.isGridView = false,
+    this.isActiveTab = true,
     this.searchQuery = '',
     this.onDelete,
     this.onRefresh,
@@ -213,6 +233,11 @@ class _ColorList extends ConsumerWidget {
           );
         }
 
+        final firstIndexByHex = <String, int>{};
+        for (int i = 0; i < filtered.length; i++) {
+          firstIndexByHex.putIfAbsent(filtered[i].hex, () => i);
+        }
+
         Widget content;
         if (isGridView) {
           content = GridView.builder(
@@ -229,6 +254,7 @@ class _ColorList extends ConsumerWidget {
               return _ColorGridCard(
                 color: color,
                 theme: theme,
+                enableHero: isActiveTab && firstIndexByHex[color.hex] == index,
                 onTap: () {
                   final hexValue = color.hex.replaceAll('#', '');
                   ColorDetailRoute(hex: hexValue).go(context);
@@ -250,6 +276,7 @@ class _ColorList extends ConsumerWidget {
                 showTimestamp: showTimestamp,
                 allowDelete: allowDelete,
                 isSaved: isSaved,
+                enableHero: isActiveTab && firstIndexByHex[color.hex] == index,
                 onSaveToggle: () {
                   if (isSaved) {
                     ref
@@ -308,17 +335,44 @@ class _ColorList extends ConsumerWidget {
 class _ColorGridCard extends StatelessWidget {
   final ColorModel color;
   final ThemeData theme;
+  final bool enableHero;
   final VoidCallback onTap;
 
   const _ColorGridCard({
     required this.color,
     required this.theme,
+    this.enableHero = true,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final currentColor = color.toColor();
+    final swatch = Container(
+      color: currentColor,
+      child: Align(
+        alignment: Alignment.topRight,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: Colors.black38,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              color.hex,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 10,
+                fontFamily: 'monospace',
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
 
     return InkWell(
       onTap: onTap,
@@ -341,37 +395,9 @@ class _ColorGridCard extends StatelessWidget {
           children: [
             Expanded(
               flex: 3,
-              child: Hero(
-                tag: 'color-${color.hex}',
-                child: Container(
-                  color: currentColor,
-                  child: Align(
-                    alignment: Alignment.topRight,
-                    child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black38,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          color.hex,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontFamily: 'monospace',
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              child: enableHero
+                  ? Hero(tag: 'color-${color.hex}', child: swatch)
+                  : swatch,
             ),
             Expanded(
               flex: 2,
@@ -421,6 +447,7 @@ class _ColorCard extends StatelessWidget {
   final bool showTimestamp;
   final bool allowDelete;
   final bool isSaved;
+  final bool enableHero;
   final VoidCallback? onSaveToggle;
   final ValueChanged<String>? onDelete;
 
@@ -430,6 +457,7 @@ class _ColorCard extends StatelessWidget {
     required this.showTimestamp,
     required this.allowDelete,
     this.isSaved = false,
+    this.enableHero = true,
     this.onSaveToggle,
     this.onDelete,
   });
@@ -440,6 +468,24 @@ class _ColorCard extends StatelessWidget {
         ? '${color.hex}  ·  ${formatRelativeTime(color.timestamp!)}'
         : color.hex;
 
+    final swatch = Container(
+      width: 48,
+      height: 48,
+      decoration: BoxDecoration(
+        color: color.toColor(),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.dividerColor),
+        boxShadow: [
+          BoxShadow(
+            color: color.toColor().withValues(alpha: 0.35),
+            blurRadius: 8,
+            spreadRadius: 1,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+    );
+
     final card = Card(
       margin: const EdgeInsets.symmetric(vertical: 4),
       shape: RoundedRectangleBorder(
@@ -448,26 +494,9 @@ class _ColorCard extends StatelessWidget {
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        leading: Hero(
-          tag: 'color-${color.hex}',
-          child: Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: color.toColor(),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: theme.dividerColor),
-              boxShadow: [
-                BoxShadow(
-                  color: color.toColor().withValues(alpha: 0.35),
-                  blurRadius: 8,
-                  spreadRadius: 1,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-          ),
-        ),
+        leading: enableHero
+            ? Hero(tag: 'color-${color.hex}', child: swatch)
+            : swatch,
         title: Text(
           color.name,
           style: theme.textTheme.bodyLarge?.copyWith(

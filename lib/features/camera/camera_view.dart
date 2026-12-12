@@ -35,18 +35,23 @@ class _CameraViewState extends ConsumerState<CameraView>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final cameraState = ref.read(cameraProvider).value;
-    if (cameraState == null) return;
-
-    final controller = cameraState.controller;
+    final cameraAsync = ref.read(cameraProvider);
+    final cameraState = cameraAsync.value;
 
     switch (state) {
       case AppLifecycleState.inactive:
       case AppLifecycleState.paused:
-        _stopStreamSafely(controller);
+        if (cameraState != null) {
+          _stopStreamSafely(cameraState.controller);
+        }
       case AppLifecycleState.resumed:
-        if (controller.value.isInitialized) {
-          ref.read(colorDetectorProvider.notifier).startDetection(controller);
+        if (cameraState == null && !cameraAsync.isLoading) {
+          ref.invalidate(cameraProvider);
+        } else if (cameraState != null &&
+            cameraState.controller.value.isInitialized) {
+          ref
+              .read(colorDetectorProvider.notifier)
+              .startDetection(cameraState.controller);
         }
       case AppLifecycleState.detached:
       case AppLifecycleState.hidden:
@@ -95,11 +100,11 @@ class _CameraViewState extends ConsumerState<CameraView>
         return Stack(
           fit: StackFit.expand,
           children: [
-            CameraPreview(state.controller),
+            _AspectRatioCameraPreview(controller: state.controller),
             const ReticleOverlay(),
             Positioned(
-              top: MediaQuery.of(context).padding.top + 8,
-              right: 20,
+              top: MediaQuery.of(context).padding.top + 84,
+              right: 16,
               child: Column(
                 children: [
                   const ColorPreviewBubble(),
@@ -147,7 +152,47 @@ class _CameraViewState extends ConsumerState<CameraView>
               style: theme.textTheme.bodySmall,
               textAlign: TextAlign.center,
             ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () => ref.invalidate(cameraProvider),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Retry'),
+            ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Renders [CameraPreview] with its true aspect ratio, cropped to cover
+/// the available viewport without stretching.
+class _AspectRatioCameraPreview extends StatelessWidget {
+  final CameraController controller;
+
+  const _AspectRatioCameraPreview({required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    final previewSize = controller.value.previewSize;
+    if (previewSize == null ||
+        previewSize.width == 0 ||
+        previewSize.height == 0) {
+      return CameraPreview(controller);
+    }
+
+    final isPortrait =
+        MediaQuery.orientationOf(context) == Orientation.portrait;
+    final previewWidth = isPortrait ? previewSize.height : previewSize.width;
+    final previewHeight = isPortrait ? previewSize.width : previewSize.height;
+
+    return ClipRect(
+      child: FittedBox(
+        fit: BoxFit.cover,
+        child: SizedBox(
+          width: previewWidth,
+          height: previewHeight,
+          child: CameraPreview(controller),
         ),
       ),
     );

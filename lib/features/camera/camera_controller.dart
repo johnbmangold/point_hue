@@ -22,55 +22,57 @@ abstract class CameraState with _$CameraState {
 class CameraNotifier extends _$CameraNotifier {
   @override
   Future<CameraState?> build() async {
-    final cameraState = await _initialize();
+    ref.onDispose(() {
+      final controller = state.value?.controller;
+      if (controller != null) {
+        _stopStreamSafely(controller);
+        controller.dispose();
+      }
+    });
 
-    if (cameraState != null) {
-      ref.onDispose(() {
-        _stopStreamSafely(cameraState.controller);
-        cameraState.controller.dispose();
-      });
-    }
-
-    return cameraState;
+    return _initialize();
   }
 
   Future<CameraState?> _initialize({int? index}) async {
-    try {
-      final status = await Permission.camera.request();
-      if (!status.isGranted) return null;
+    final status = await Permission.camera.request();
+    if (!status.isGranted) return null;
 
-      final cameras = await availableCameras();
-      if (cameras.isEmpty) return null;
+    final cameras = await availableCameras();
+    if (cameras.isEmpty) {
+      throw StateError('No cameras available on this device.');
+    }
 
-      int cameraIndex;
-      if (index != null) {
-        cameraIndex = index % cameras.length;
-      } else {
-        final backCameraIndex = cameras.indexWhere(
-          (camera) => camera.lensDirection == CameraLensDirection.back,
-        );
-        cameraIndex = backCameraIndex != -1 ? backCameraIndex : 0;
-      }
-
-      final controller = CameraController(
-        cameras[cameraIndex],
-        ResolutionPreset.medium,
-        enableAudio: false,
+    int cameraIndex;
+    if (index != null) {
+      cameraIndex = index % cameras.length;
+    } else {
+      final backCameraIndex = cameras.indexWhere(
+        (camera) => camera.lensDirection == CameraLensDirection.back,
       );
+      cameraIndex = backCameraIndex != -1 ? backCameraIndex : 0;
+    }
 
+    final controller = CameraController(
+      cameras[cameraIndex],
+      ResolutionPreset.medium,
+      enableAudio: false,
+    );
+
+    try {
       await controller.initialize();
       return CameraState(
         controller: controller,
         currentCameraIndex: cameraIndex,
       );
     } catch (e, s) {
+      await controller.dispose();
       developer.log(
         'Error initializing camera',
         name: 'point_hue.camera',
         error: e,
         stackTrace: s,
       );
-      return null;
+      rethrow;
     }
   }
 
