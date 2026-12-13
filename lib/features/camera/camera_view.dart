@@ -24,6 +24,9 @@ class _CameraViewState extends ConsumerState<CameraView>
     with WidgetsBindingObserver, RouteAware {
   double _currentZoom = 1.0;
   double _baseZoom = 1.0;
+  double? _minZoom;
+  double? _maxZoom;
+  bool _isSettingZoom = false;
 
   @override
   void initState() {
@@ -60,17 +63,21 @@ class _CameraViewState extends ConsumerState<CameraView>
 
   @override
   void didPopNext() {
-    WakelockPlus.enable();
-    final cameraState = ref.read(cameraProvider).value;
-    if (cameraState != null && cameraState.controller.value.isInitialized) {
-      ref
-          .read(colorDetectorProvider.notifier)
-          .startDetection(cameraState.controller);
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+      WakelockPlus.enable();
+      final cameraState = ref.read(cameraProvider).value;
+      if (cameraState != null && cameraState.controller.value.isInitialized) {
+        ref
+            .read(colorDetectorProvider.notifier)
+            .startDetection(cameraState.controller);
+      }
+    });
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!mounted) return;
     final cameraAsync = ref.read(cameraProvider);
     final cameraState = cameraAsync.value;
     final isCurrentRoute = ModalRoute.of(context)?.isCurrent ?? true;
@@ -117,10 +124,13 @@ class _CameraViewState extends ConsumerState<CameraView>
   }
 
   Future<void> _handleZoom(CameraController controller, double scale) async {
+    if (_isSettingZoom) return;
+    _isSettingZoom = true;
     try {
-      final minZoom = await controller.getMinZoomLevel();
-      final maxZoom = await controller.getMaxZoomLevel();
+      final minZoom = _minZoom ??= await controller.getMinZoomLevel();
+      final maxZoom = _maxZoom ??= await controller.getMaxZoomLevel();
       final targetZoom = (_baseZoom * scale).clamp(minZoom, maxZoom);
+      if ((targetZoom - _currentZoom).abs() < 0.01) return;
       await controller.setZoomLevel(targetZoom);
       _currentZoom = targetZoom;
     } catch (e, s) {
@@ -130,6 +140,8 @@ class _CameraViewState extends ConsumerState<CameraView>
         error: e,
         stackTrace: s,
       );
+    } finally {
+      _isSettingZoom = false;
     }
   }
 
@@ -142,6 +154,8 @@ class _CameraViewState extends ConsumerState<CameraView>
             (previous?.value?.controller != state.controller)) {
           _currentZoom = 1.0;
           _baseZoom = 1.0;
+          _minZoom = null;
+          _maxZoom = null;
           ref
               .read(colorDetectorProvider.notifier)
               .startDetection(state.controller);
@@ -185,7 +199,7 @@ class _CameraViewState extends ConsumerState<CameraView>
               },
               child: _AspectRatioCameraPreview(controller: state.controller),
             ),
-            const ReticleOverlay(),
+            const IgnorePointer(child: ReticleOverlay()),
             Positioned(
               top: MediaQuery.of(context).padding.top + 84,
               right: 16,
