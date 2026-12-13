@@ -52,135 +52,135 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
 
     return Scaffold(
       appBar: AppBar(
-          title: _isSearching
-              ? TextField(
-                  controller: _searchController,
-                  autofocus: true,
-                  decoration: const InputDecoration(
-                    hintText: 'Search colors by name or hex...',
-                    border: InputBorder.none,
-                    filled: false,
-                  ),
-                  onChanged: (_) => setState(() {}),
-                )
-              : const Text('Color Library'),
-          actions: [
-            IconButton(
-              icon: Icon(_isSearching ? Icons.close : Icons.search),
-              tooltip: _isSearching ? 'Close search' : 'Search colors',
-              onPressed: () {
-                setState(() {
-                  _isSearching = !_isSearching;
-                  if (!_isSearching) _searchController.clear();
-                });
-              },
-            ),
-            IconButton(
-              icon: Icon(_isGridView ? Icons.view_list : Icons.grid_view),
-              tooltip: _isGridView ? 'List view' : 'Grid view',
-              onPressed: () {
-                setState(() {
-                  _isGridView = !_isGridView;
-                });
-              },
-            ),
-            PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert),
-              onSelected: (value) async {
-                if (value == 'clear_history') {
-                  final confirmed = await showDialog<bool>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: const Text('Clear History?'),
-                      content: const Text(
-                        'This will delete all scanned colors from your history.',
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.of(context).pop(false),
-                          child: const Text('Cancel'),
-                        ),
-                        FilledButton(
-                          onPressed: () => Navigator.of(context).pop(true),
-                          child: const Text('Clear'),
-                        ),
-                      ],
+        title: _isSearching
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  hintText: 'Search colors by name or hex...',
+                  border: InputBorder.none,
+                  filled: false,
+                ),
+                onChanged: (_) => setState(() {}),
+              )
+            : const Text('Color Library'),
+        actions: [
+          IconButton(
+            icon: Icon(_isSearching ? Icons.close : Icons.search),
+            tooltip: _isSearching ? 'Close search' : 'Search colors',
+            onPressed: () {
+              setState(() {
+                _isSearching = !_isSearching;
+                if (!_isSearching) _searchController.clear();
+              });
+            },
+          ),
+          IconButton(
+            icon: Icon(_isGridView ? Icons.view_list : Icons.grid_view),
+            tooltip: _isGridView ? 'List view' : 'Grid view',
+            onPressed: () {
+              setState(() {
+                _isGridView = !_isGridView;
+              });
+            },
+          ),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert),
+            onSelected: (value) async {
+              if (value == 'clear_history') {
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Clear History?'),
+                    content: const Text(
+                      'This will delete all scanned colors from your history.',
                     ),
-                  );
-                  if (confirmed == true && context.mounted) {
-                    ref.read(colorHistoryProvider.notifier).clearHistory();
-                    PointHueSnackBar.show(
-                      context: context,
-                      message: 'History cleared',
-                      icon: Icons.delete_sweep,
-                    );
-                  }
-                }
-              },
-              itemBuilder: (context) => [
-                const PopupMenuItem(
-                  value: 'clear_history',
-                  child: Row(
-                    children: [
-                      Icon(Icons.delete_sweep, size: 20),
-                      SizedBox(width: 12),
-                      Text('Clear history'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(false),
+                        child: const Text('Cancel'),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.of(context).pop(true),
+                        child: const Text('Clear'),
+                      ),
                     ],
                   ),
+                );
+                if (confirmed == true && context.mounted) {
+                  ref.read(colorHistoryProvider.notifier).clearHistory();
+                  PointHueSnackBar.show(
+                    context: context,
+                    message: 'History cleared',
+                    icon: Icons.delete_sweep,
+                  );
+                }
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'clear_history',
+                child: Row(
+                  children: [
+                    Icon(Icons.delete_sweep, size: 20),
+                    SizedBox(width: 12),
+                    Text('Clear history'),
+                  ],
                 ),
-              ],
-            ),
-          ],
-          bottom: TabBar(
-            controller: _tabController,
-            tabs: const [
-              Tab(text: 'Saved'),
-              Tab(text: 'History'),
+              ),
             ],
           ),
-        ),
-        body: TabBarView(
+        ],
+        bottom: TabBar(
           controller: _tabController,
-          children: [
-            _ColorList(
-              asyncData: libraryAsync,
-              allowDelete: true,
-              showTimestamp: false,
-              isGridView: _isGridView,
-              isActiveTab: _tabController.index == 0,
-              searchQuery: _searchController.text,
-              onDelete: (color) {
-                ref.read(colorLibraryProvider.notifier).removeColor(color.hex);
-                PointHueSnackBar.show(
-                  context: context,
-                  message: '${color.name} removed',
-                  icon: Icons.delete_outline,
-                  action: SnackBarAction(
-                    label: 'Undo',
-                    onPressed: () {
-                      ref.read(colorLibraryProvider.notifier).saveColor(color);
-                    },
-                  ),
-                );
-              },
-              onRefresh: () async {
-                ref.invalidate(colorLibraryProvider);
-              },
-            ),
-            _ColorList(
-              asyncData: historyAsync,
-              allowDelete: false,
-              showTimestamp: true,
-              isGridView: _isGridView,
-              isActiveTab: _tabController.index == 1,
-              searchQuery: _searchController.text,
-              onRefresh: () async {
-                ref.invalidate(colorHistoryProvider);
-              },
-            ),
+          tabs: const [
+            Tab(text: 'Saved'),
+            Tab(text: 'History'),
           ],
         ),
-      );
+      ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          _ColorList(
+            asyncData: libraryAsync,
+            allowDelete: true,
+            showTimestamp: false,
+            isGridView: _isGridView,
+            isActiveTab: _tabController.index == 0,
+            searchQuery: _searchController.text,
+            onDelete: (color) {
+              ref.read(colorLibraryProvider.notifier).removeColor(color.hex);
+              PointHueSnackBar.show(
+                context: context,
+                message: '${color.name} removed',
+                icon: Icons.delete_outline,
+                action: SnackBarAction(
+                  label: 'Undo',
+                  onPressed: () {
+                    ref.read(colorLibraryProvider.notifier).saveColor(color);
+                  },
+                ),
+              );
+            },
+            onRefresh: () async {
+              ref.invalidate(colorLibraryProvider);
+            },
+          ),
+          _ColorList(
+            asyncData: historyAsync,
+            allowDelete: false,
+            showTimestamp: true,
+            isGridView: _isGridView,
+            isActiveTab: _tabController.index == 1,
+            searchQuery: _searchController.text,
+            onRefresh: () async {
+              ref.invalidate(colorHistoryProvider);
+            },
+          ),
+        ],
+      ),
+    );
   }
 }
 

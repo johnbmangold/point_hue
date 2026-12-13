@@ -101,29 +101,30 @@ void main() {
     expect(find.text('AA'), findsNothing);
   });
 
-  testWidgets('ColorDetailScreen resolves unsaved live hex instead of Unknown', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          colorLibraryProvider.overrideWith(() => FakeLibraryNotifier([])),
-          colorHistoryProvider.overrideWith(() => FakeHistoryNotifier()),
-        ],
-        child: MaterialApp(
-          theme: PointHueTheme.light,
-          home: const ColorDetailScreen(hex: 'FF0000'),
+  testWidgets(
+    'ColorDetailScreen resolves unsaved live hex instead of Unknown',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            colorLibraryProvider.overrideWith(() => FakeLibraryNotifier([])),
+            colorHistoryProvider.overrideWith(() => FakeHistoryNotifier()),
+          ],
+          child: MaterialApp(
+            theme: PointHueTheme.light,
+            home: const ColorDetailScreen(hex: 'FF0000'),
+          ),
         ),
-      ),
-    );
+      );
 
-    await tester.pumpAndSettle();
+      await tester.pumpAndSettle();
 
-    expect(find.text('Red'), findsOneWidget);
-    expect(find.text('#FF0000'), findsWidgets);
-    expect(find.text('RGB(255, 0, 0)'), findsOneWidget);
-    expect(find.text('Unknown'), findsNothing);
-  });
+      expect(find.text('Red'), findsOneWidget);
+      expect(find.text('#FF0000'), findsWidgets);
+      expect(find.text('RGB(255, 0, 0)'), findsOneWidget);
+      expect(find.text('Unknown'), findsNothing);
+    },
+  );
 
   testWidgets('Swift export uses floating-point division', (tester) async {
     String? copiedText;

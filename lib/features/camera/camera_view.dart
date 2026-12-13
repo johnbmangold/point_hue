@@ -172,9 +172,9 @@ class _CameraViewState extends ConsumerState<CameraView>
                 final wasLocked = currentColor.isLocked;
                 ref.read(colorDetectorProvider.notifier).toggleLock();
                 if (!wasLocked) {
-                  ref.read(colorHistoryProvider.notifier).addRecord(
-                    currentColor,
-                  );
+                  ref
+                      .read(colorHistoryProvider.notifier)
+                      .addRecord(currentColor);
                 }
               },
               onScaleStart: (_) => _baseZoom = _currentZoom,

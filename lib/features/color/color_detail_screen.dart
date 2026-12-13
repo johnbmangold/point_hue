@@ -821,10 +821,8 @@ class _Badge extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: textColor,
-          fontWeight: FontWeight.bold,
-        ),
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: textColor, fontWeight: FontWeight.bold),
       ),
     );
   }

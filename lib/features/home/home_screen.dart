@@ -139,8 +139,7 @@ class _AnimatedColorInfoCard extends ConsumerStatefulWidget {
       _AnimatedColorInfoCardState();
 }
 
-class _AnimatedColorInfoCardState
-    extends ConsumerState<_AnimatedColorInfoCard>
+class _AnimatedColorInfoCardState extends ConsumerState<_AnimatedColorInfoCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<Offset> _slideAnimation;
@@ -276,245 +275,255 @@ class ColorInfoCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(28),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-          child: Card(
-            elevation: 0,
-            margin: EdgeInsets.zero,
-            color: overlay.overlayCardBackground,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(28),
-              side: BorderSide(color: overlay.overlayCardBorder, width: 0.75),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      // Tappable color swatch with Hero transition to details
-                      Semantics(
-                        button: true,
-                        label:
-                            'Inspect detected color: '
-                            '${colorModel.name}, '
-                            '${colorModel.hex}',
-                        child: InkWell(
-                          onTap: () =>
-                              ColorDetailRoute(hex: hexRaw).go(context),
-                          borderRadius: BorderRadius.circular(16),
-                          child: Hero(
-                            tag: 'color-${colorModel.hex}',
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 250),
-                              width: 62,
-                              height: 62,
-                              decoration: BoxDecoration(
-                                color: currentColor,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.3),
-                                  width: 1.5,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: currentColor.withValues(alpha: 0.45),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 3),
+            child: Card(
+              elevation: 0,
+              margin: EdgeInsets.zero,
+              color: overlay.overlayCardBackground,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(28),
+                side: BorderSide(color: overlay.overlayCardBorder, width: 0.75),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 18,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        // Tappable color swatch with Hero transition to details
+                        Semantics(
+                          button: true,
+                          label:
+                              'Inspect detected color: '
+                              '${colorModel.name}, '
+                              '${colorModel.hex}',
+                          child: InkWell(
+                            onTap: () =>
+                                ColorDetailRoute(hex: hexRaw).go(context),
+                            borderRadius: BorderRadius.circular(16),
+                            child: Hero(
+                              tag: 'color-${colorModel.hex}',
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 250),
+                                width: 62,
+                                height: 62,
+                                decoration: BoxDecoration(
+                                  color: currentColor,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.3),
+                                    width: 1.5,
                                   ),
-                                ],
-                              ),
-                              child: Center(
-                                child: Icon(
-                                  Icons.info_outline,
-                                  size: 18,
-                                  color: colorModel.contrastForeground
-                                      .withValues(alpha: 0.7),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: currentColor.withValues(
+                                        alpha: 0.45,
+                                      ),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: Center(
+                                  child: Icon(
+                                    Icons.info_outline,
+                                    size: 18,
+                                    color: colorModel.contrastForeground
+                                        .withValues(alpha: 0.7),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Color name + lock badge.
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Semantics(
-                                    button: true,
-                                    label: 'Inspect ${colorModel.name}',
-                                    child: InkWell(
-                                      onTap: () =>
-                                          ColorDetailRoute(hex: hexRaw)
-                                              .go(context),
-                                      borderRadius: BorderRadius.circular(6),
-                                      child: Text(
-                                        colorModel.name,
-                                        style: theme.textTheme.titleMedium
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.bold,
-                                              letterSpacing: -0.2,
-                                            ),
-                                        overflow: TextOverflow.ellipsis,
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Color name + lock badge.
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Semantics(
+                                      button: true,
+                                      label: 'Inspect ${colorModel.name}',
+                                      child: InkWell(
+                                        onTap: () =>
+                                            ColorDetailRoute(hex: hexRaw)
+                                                .go(context),
+                                        borderRadius: BorderRadius.circular(6),
+                                        child: Text(
+                                          colorModel.name,
+                                          style: theme.textTheme.titleMedium
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.bold,
+                                                letterSpacing: -0.2,
+                                              ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  if (colorModel.isLocked) ...[
+                                    const SizedBox(width: 6),
+                                    _LockedBadge(
+                                      overlay: overlay,
+                                      theme: theme,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              // Hex value — tappable to copy.
+                              Semantics(
+                                button: true,
+                                label:
+                                    'Copy hex code '
+                                    '${colorModel.hex}',
+                                child: InkWell(
+                                  onTap: onCopyHex,
+                                  borderRadius: BorderRadius.circular(6),
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      minHeight: 40,
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 8,
+                                        horizontal: 4,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            colorModel.hex,
+                                            style: theme.textTheme.bodyMedium
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w600,
+                                                  fontFamily: 'monospace',
+                                                ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Icon(
+                                            Icons.copy,
+                                            size: 14,
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
                                 ),
-                                if (colorModel.isLocked) ...[
-                                  const SizedBox(width: 6),
-                                  _LockedBadge(overlay: overlay, theme: theme),
-                                ],
-                              ],
-                            ),
-                            const SizedBox(height: 2),
-                            // Hex value — tappable to copy.
-                            Semantics(
-                              button: true,
-                              label:
-                                  'Copy hex code '
-                                  '${colorModel.hex}',
-                              child: InkWell(
-                                onTap: onCopyHex,
-                                borderRadius: BorderRadius.circular(6),
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    minHeight: 40,
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                      horizontal: 4,
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          colorModel.hex,
-                                          style: theme.textTheme.bodyMedium
-                                              ?.copyWith(
-                                                fontWeight: FontWeight.w600,
-                                                fontFamily: 'monospace',
-                                              ),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Icon(
-                                          Icons.copy,
-                                          size: 14,
-                                          color: theme
-                                              .colorScheme
-                                              .onSurfaceVariant,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      // Inspect / Details Action
-                      IconButton(
-                        icon: const Icon(Icons.arrow_forward_ios, size: 16),
-                        tooltip: 'View color details & palette',
-                        onPressed: () =>
-                            ColorDetailRoute(hex: hexRaw).go(context),
-                      ),
-                      // Lock toggle.
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 200),
-                        transitionBuilder: (child, animation) {
-                          return ScaleTransition(
-                            scale: animation,
-                            child: child,
-                          );
-                        },
-                        child: IconButton(
-                          key: ValueKey(colorModel.isLocked),
+                        // Inspect / Details Action
+                        IconButton(
+                          icon: const Icon(Icons.arrow_forward_ios, size: 16),
+                          tooltip: 'View color details & palette',
+                          onPressed: () =>
+                              ColorDetailRoute(hex: hexRaw).go(context),
+                        ),
+                        // Lock toggle.
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 200),
+                          transitionBuilder: (child, animation) {
+                            return ScaleTransition(
+                              scale: animation,
+                              child: child,
+                            );
+                          },
+                          child: IconButton(
+                            key: ValueKey(colorModel.isLocked),
+                            icon: Icon(
+                              colorModel.isLocked
+                                  ? Icons.lock
+                                  : Icons.lock_open,
+                              color: colorModel.isLocked
+                                  ? theme.colorScheme.primary
+                                  : null,
+                            ),
+                            tooltip: colorModel.isLocked
+                                ? 'Unlock color detection'
+                                : 'Lock current color',
+                            onPressed: onLock,
+                          ),
+                        ),
+                        // Save button with state feedback.
+                        IconButton(
                           icon: Icon(
-                            colorModel.isLocked ? Icons.lock : Icons.lock_open,
-                            color: colorModel.isLocked
+                            isAlreadySaved
+                                ? Icons.bookmark
+                                : Icons.bookmark_outline,
+                            color: isAlreadySaved
                                 ? theme.colorScheme.primary
                                 : null,
                           ),
-                          tooltip: colorModel.isLocked
-                              ? 'Unlock color detection'
-                              : 'Lock current color',
-                          onPressed: onLock,
-                        ),
-                      ),
-                      // Save button with state feedback.
-                      IconButton(
-                        icon: Icon(
-                          isAlreadySaved
-                              ? Icons.bookmark
-                              : Icons.bookmark_outline,
-                          color: isAlreadySaved
-                              ? theme.colorScheme.primary
-                              : null,
-                        ),
-                        tooltip: isAlreadySaved
-                            ? 'Already saved'
-                            : 'Save to library',
-                        onPressed: onSave,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  // Animated RGB values with visual channel level meters
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.brightness == Brightness.dark
-                          ? Colors.white.withValues(alpha: 0.04)
-                          : Colors.black.withValues(alpha: 0.03),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _AnimatedRgbItem(
-                          label: 'R',
-                          value: colorModel.r,
-                          color: const Color(0xFFEF5350),
-                        ),
-                        Container(
-                          width: 1,
-                          height: 24,
-                          color: theme.dividerColor.withValues(alpha: 0.5),
-                        ),
-                        _AnimatedRgbItem(
-                          label: 'G',
-                          value: colorModel.g,
-                          color: const Color(0xFF66BB6A),
-                        ),
-                        Container(
-                          width: 1,
-                          height: 24,
-                          color: theme.dividerColor.withValues(alpha: 0.5),
-                        ),
-                        _AnimatedRgbItem(
-                          label: 'B',
-                          value: colorModel.b,
-                          color: const Color(0xFF42A5F5),
+                          tooltip: isAlreadySaved
+                              ? 'Already saved'
+                              : 'Save to library',
+                          onPressed: onSave,
                         ),
                       ],
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 16),
+                    // Animated RGB values with visual channel level meters
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: theme.brightness == Brightness.dark
+                            ? Colors.white.withValues(alpha: 0.04)
+                            : Colors.black.withValues(alpha: 0.03),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          _AnimatedRgbItem(
+                            label: 'R',
+                            value: colorModel.r,
+                            color: const Color(0xFFEF5350),
+                          ),
+                          Container(
+                            width: 1,
+                            height: 24,
+                            color: theme.dividerColor.withValues(alpha: 0.5),
+                          ),
+                          _AnimatedRgbItem(
+                            label: 'G',
+                            value: colorModel.g,
+                            color: const Color(0xFF66BB6A),
+                          ),
+                          Container(
+                            width: 1,
+                            height: 24,
+                            color: theme.dividerColor.withValues(alpha: 0.5),
+                          ),
+                          _AnimatedRgbItem(
+                            label: 'B',
+                            value: colorModel.b,
+                            color: const Color(0xFF42A5F5),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
       ),
-    ),
     );
   }
 }

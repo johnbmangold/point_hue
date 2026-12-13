@@ -7,7 +7,10 @@ void main() {
     test('identifies exact matches correctly', () {
       expect(ColorNames.matchColor(const Color(0xFFFF0000)).name, 'Red');
       expect(ColorNames.matchColor(const Color(0xFF0000FF)).name, 'Blue');
-      expect(ColorNames.matchColor(const Color(0xFF008000)).name, 'Office green');
+      expect(
+        ColorNames.matchColor(const Color(0xFF008000)).name,
+        'Office green',
+      );
       expect(ColorNames.matchColor(const Color(0xFFFFFFFF)).name, 'White');
       expect(ColorNames.matchColor(const Color(0xFF000000)).name, 'Black');
 
@@ -40,7 +43,10 @@ void main() {
       // 0xFF00FF00 — Green is the primary name now
       // (Electric green was removed as duplicate)
       expect(ColorNames.matchColor(const Color(0xFF00FF00)).name, 'Green');
-      expect(ColorNames.matchColor(const Color(0xFF008000)).name, 'Office green');
+      expect(
+        ColorNames.matchColor(const Color(0xFF008000)).name,
+        'Office green',
+      );
 
       // Cyan vs Sky Blue
       expect(ColorNames.matchColor(const Color(0xFF00FFFF)).name, 'Cyan');
