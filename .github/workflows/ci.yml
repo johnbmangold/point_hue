@@ -10,8 +10,8 @@ on:
     branches: [main]
 
 jobs:
-  analyze:
-    name: Analyze & Format
+  ci:
+    name: Format, Analyze & Test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -19,34 +19,15 @@ jobs:
         with:
           channel: "stable"
           cache: true
-      
+
       - name: Install dependencies
         run: flutter pub get
-        
-      - name: Generate code
-        run: dart run build_runner build --delete-conflicting-outputs
-        
+
       - name: Verify formatting
         run: dart format --output=none --set-exit-if-changed .
-        
+
       - name: Analyze project
         run: flutter analyze
 
-  test:
-    name: Unit Tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: "stable"
-          cache: true
-          
-      - name: Install dependencies
-        run: flutter pub get
-        
-      - name: Generate code
-        run: dart run build_runner build --delete-conflicting-outputs
-        
       - name: Run tests
-        run: flutter test --coverage
+        run: flutter test
