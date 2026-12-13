@@ -1,7 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Retained for Shorebird over-the-air updates -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application
-        android:label="Point Hue"
+        android:label="PointHue"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

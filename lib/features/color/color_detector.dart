@@ -8,8 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:point_hue/features/color/color_model.dart';
 import 'package:point_hue/shared/extensions/color_extensions.dart';
 
-/// Result of processing a single camera frame in
-/// an isolate.
+/// Result of processing a single camera frame's center patch.
 @visibleForTesting
 class DetectionResult {
   final int r;
@@ -19,8 +18,7 @@ class DetectionResult {
   const DetectionResult({required this.r, required this.g, required this.b});
 }
 
-/// Parameters passed to the background isolate for
-/// image processing.
+/// Parameters for synchronous center-patch image processing.
 @visibleForTesting
 class ImageParams {
   final int width;
@@ -131,11 +129,7 @@ class ColorDetectorNotifier extends Notifier<ColorModel> {
 
       final match = ColorNames.matchColor(rawColor);
 
-      final hex =
-          '#${result.r.toRadixString(16).padLeft(2, '0')}'
-                  '${result.g.toRadixString(16).padLeft(2, '0')}'
-                  '${result.b.toRadixString(16).padLeft(2, '0')}'
-              .toUpperCase();
+      final hex = rawColor.toHex();
 
       state = state.copyWith(
         hex: hex,
@@ -154,9 +148,8 @@ class ColorDetectorNotifier extends Notifier<ColorModel> {
     }
   }
 
-  /// Pure function that runs in a background isolate.
-  /// Extracts the average RGB from the center of the
-  /// image.
+  /// Pure function that extracts the average RGB from the center
+  /// 20×20 pixel patch of the image.
   @visibleForTesting
   static DetectionResult? extractColor(ImageParams params) {
     final int width = params.width;

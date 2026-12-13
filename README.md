@@ -1,31 +1,29 @@
 # PointHue
 
-Capture and store colors from the real world with ease. PointHue uses your camera to detect colors in real-time, allowing you to build and organize your personal color library.
+Capture and store colors from the real world with ease. PointHue uses your camera to detect colors in real-time, allowing you to inspect color spaces, harmonies, and WCAG 2.1 contrast ratios and organize your personal color library.
 
-## ✨ Features
+## Features
 
-- **Real-time Detection**: Capture colors instantly using your device's camera.
-- **Color Library**: Save your favorite colors to a persistent library.
-- **Detailed Insights**: View Hex, RGB, and other color details for every captured hue.
-- **Modern UI**: A sleek, responsive interface built with `FlexColorScheme` and Material 3.
-- **Dynamic Theming**: Support for light and dark modes based on system settings.
+- **Real-time Detection**: Capture colors instantly using your device's camera with tap-to-lock and pinch-to-zoom.
+- **Color Library & History**: Save favorite colors and review recently locked colors in list or grid views with search and undoable deletion.
+- **Detailed Insights**: View HEX, RGB, HSL, HSV, CMYK, color harmonies (complementary, analogous, triadic, monochromatic shades), WCAG 2.1 contrast ratios, and code export snippets.
+- **Modern UI**: Built with `material_ui` and Material 3 with full light and dark system theme support.
 
-## 🛠 Tech Stack
+## Tech Stack
 
-- **Flutter**: Cross-platform UI toolkit.
-- **Riverpod**: Robust reactive state management.
-- **GoRouter**: Declarative routing for Flutter.
-- **Freezed & Riverpod Generator**: Type-safe code generation for models and providers.
-- **Camera**: Powerful camera integration for real-time processing.
-- **FlexColorScheme**: Advanced theming system with beautiful color palettes.
+- **Flutter & `material_ui`**: Cross-platform UI toolkit.
+- **Riverpod**: Reactive state management (zero code generation).
+- **GoRouter**: Declarative routing.
+- **Camera**: Real-time camera preview and center-patch color extraction.
+- **SharedPreferences**: Local persistence for saved colors and scan history.
 - **Shorebird**: Seamless over-the-air updates.
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
-- [Flutter SDK](https://docs.flutter.dev/get-started/install) (version ^3.10.8)
-- [Dart SDK](https://dart.dev/get-started/sdk/install)
+- [Flutter SDK](https://docs.flutter.dev/get-started/install)
+- [Dart SDK](https://dart.dev/get-started/sdk/install) (`^3.13.5`)
 
 ### Installation
 
@@ -40,25 +38,16 @@ Capture and store colors from the real world with ease. PointHue uses your camer
    flutter pub get
    ```
 
-3. **Generate code:**
-   Generate the necessary code-generated files (Riverpod, Freezed, etc.):
-   ```bash
-   dart run build_runner build --delete-conflicting-outputs
-   ```
-
-4. **Run the app:**
+3. **Run the app:**
    ```bash
    flutter run
    ```
 
-## 🏗 Build & Development
+4. **Run tests:**
+   ```bash
+   flutter test
+   ```
 
-PointHue relies heavily on code generation. If you make changes to models or providers, ensure you run the generator:
-
-```bash
-dart run build_runner watch --delete-conflicting-outputs
-```
-
-## 📜 License
+## License
 
 This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) file for details.

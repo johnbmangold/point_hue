@@ -26,15 +26,6 @@ class FakeCameraNotifier extends CameraNotifier {
   }
 
   @override
-  Future<void> toggleFlash() async {
-    final currentState = state.value;
-    if (currentState == null) return;
-    state = AsyncData(
-      currentState.copyWith(isFlashOn: !currentState.isFlashOn),
-    );
-  }
-
-  @override
   Future<void> switchCamera() async {
     final currentState = state.value;
     if (currentState == null) return;
@@ -79,7 +70,7 @@ void main() {
     expect(state.value?.currentCameraIndex, 0);
   });
 
-  test('toggleFlash toggles the flash state in FakeCameraNotifier', () async {
+  test('toggleFlash sets torch/off on controller and updates state', () async {
     // Keep provider alive
     container.listen(cameraProvider, (_, _) {});
 
@@ -90,14 +81,24 @@ void main() {
     // Initial state check
     expect(container.read(cameraProvider).value?.isFlashOn, false);
 
-    // Toggle Flash
+    // Toggle Flash on
     await notifier.toggleFlash();
-
-    // Verify state change
     expect(container.read(cameraProvider).value?.isFlashOn, true);
+    expect(mockController.flashModesSet, [FlashMode.torch]);
 
-    // Toggle Flash back
+    // Toggle Flash off
     await notifier.toggleFlash();
+    expect(container.read(cameraProvider).value?.isFlashOn, false);
+    expect(mockController.flashModesSet, [FlashMode.torch, FlashMode.off]);
+  });
+
+  test('toggleFlash leaves state unchanged when controller throws', () async {
+    container.listen(cameraProvider, (_, _) {});
+    await container.read(cameraProvider.future);
+
+    mockController.throwOnSetFlashMode = true;
+    await container.read(cameraProvider.notifier).toggleFlash();
+
     expect(container.read(cameraProvider).value?.isFlashOn, false);
   });
 

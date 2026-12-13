@@ -1,5 +1,5 @@
 name: point_hue
-description: "A new Flutter project."
+description: "Real-time camera color detector and personal color library."
 publish_to: 'none'
 version: 1.1.0+1
 

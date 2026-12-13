@@ -328,7 +328,7 @@ class ColorDetailScreen extends ConsumerWidget {
                                 ),
                                 child: Semantics(
                                   button: true,
-                                  label: 'Copy shade ${_formatHex(shade)}',
+                                  label: 'Copy shade ${shade.toHex()}',
                                   child: InkWell(
                                     onTap: () => _copyHex(context, shade),
                                     borderRadius: BorderRadius.circular(8),
@@ -352,7 +352,7 @@ class ColorDetailScreen extends ConsumerWidget {
                                         FittedBox(
                                           fit: BoxFit.scaleDown,
                                           child: Text(
-                                            _formatHex(shade),
+                                            shade.toHex(),
                                             style: theme.textTheme.labelSmall
                                                 ?.copyWith(
                                                   fontFamily: 'monospace',
@@ -531,15 +531,8 @@ class ColorDetailScreen extends ConsumerWidget {
     return const ColorModel(hex: '#000000', r: 0, g: 0, b: 0, name: 'Unknown');
   }
 
-  String _formatHex(Color c) {
-    return '#${(c.r * 255).round().toRadixString(16).padLeft(2, '0')}'
-            '${(c.g * 255).round().toRadixString(16).padLeft(2, '0')}'
-            '${(c.b * 255).round().toRadixString(16).padLeft(2, '0')}'
-        .toUpperCase();
-  }
-
   void _copyHex(BuildContext context, Color c) {
-    final hexCode = _formatHex(c);
+    final hexCode = c.toHex();
     Clipboard.setData(ClipboardData(text: hexCode));
     _showExportSnackbar(context, 'Copied $hexCode');
   }
@@ -570,11 +563,7 @@ class _HarmonySwatch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hexString =
-        '#${(color.r * 255).round().toRadixString(16).padLeft(2, '0')}'
-                '${(color.g * 255).round().toRadixString(16).padLeft(2, '0')}'
-                '${(color.b * 255).round().toRadixString(16).padLeft(2, '0')}'
-            .toUpperCase();
+    final hexString = color.toHex();
 
     return Semantics(
       button: true,

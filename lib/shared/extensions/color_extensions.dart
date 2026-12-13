@@ -2,6 +2,19 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+extension ColorHexExtension on Color {
+  /// Formats this color as an uppercase `#RRGGBB` hex string.
+  String toHex() {
+    final rVal = (r * 255).round().clamp(0, 255);
+    final gVal = (g * 255).round().clamp(0, 255);
+    final bVal = (b * 255).round().clamp(0, 255);
+    return '#${rVal.toRadixString(16).padLeft(2, '0')}'
+            '${gVal.toRadixString(16).padLeft(2, '0')}'
+            '${bVal.toRadixString(16).padLeft(2, '0')}'
+        .toUpperCase();
+  }
+}
+
 class NamedColor {
   final String name;
   final Color color;
@@ -128,7 +141,7 @@ class ColorNames {
     return _LabColor(l, a, bMetric);
   }
 
-  // Standard Web Colors (CSS Level 3/4) (~140 colors)
+  // Curated named color palette (676 unique colors)
   static const Map<String, Color> _namedColors = {
     'Air Force blue': Color(0xFF5D8AA8),
     'Alice blue': Color(0xFFF0F8FF),

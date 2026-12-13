@@ -203,6 +203,77 @@ void main() {
     expect(find.text('Test Red'), findsNothing);
     expect(find.text('Undo'), findsOneWidget);
   });
+
+  testWidgets('Search filters colors by name and hex', (tester) async {
+    final notifier = FakeMutableLibraryNotifier([
+      const ColorModel(hex: '#FF0000', r: 255, g: 0, b: 0, name: 'Test Red'),
+      const ColorModel(hex: '#0000FF', r: 0, g: 0, b: 255, name: 'Ocean Blue'),
+    ]);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          colorLibraryProvider.overrideWith(() => notifier),
+          colorHistoryProvider.overrideWith(() => FakeHistoryNotifier()),
+        ],
+        child: MaterialApp(
+          theme: PointHueTheme.light,
+          home: const LibraryScreen(),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.search));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'ocean');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ocean Blue'), findsOneWidget);
+    expect(find.text('Test Red'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'nonexistent');
+    await tester.pumpAndSettle();
+
+    expect(find.text('No colors match "nonexistent"'), findsOneWidget);
+  });
+
+  testWidgets('Clear history menu confirms and clears history', (tester) async {
+    final historyNotifier = FakeMutableHistoryNotifier([
+      const ColorModel(hex: '#00FF00', r: 0, g: 255, b: 0, name: 'Green'),
+    ]);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          colorLibraryProvider.overrideWith(() => FakeEmptyLibraryNotifier()),
+          colorHistoryProvider.overrideWith(() => historyNotifier),
+        ],
+        child: MaterialApp(
+          theme: PointHueTheme.light,
+          home: const LibraryScreen(),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+    expect(find.text('Green'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clear history'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clear'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Green'), findsNothing);
+    expect(find.text('No scan history yet'), findsOneWidget);
+  });
 }
 
 class FakeLibraryNotifier extends ColorLibraryNotifier {
@@ -254,5 +325,20 @@ class FakeMutableLibraryNotifier extends ColorLibraryNotifier {
   Future<void> saveColor(ColorModel color) async {
     _items = [color, ..._items];
     state = AsyncData(_items);
+  }
+}
+
+class FakeMutableHistoryNotifier extends ColorHistoryNotifier {
+  List<ColorModel> _items;
+  FakeMutableHistoryNotifier(List<ColorModel> initial)
+    : _items = List<ColorModel>.from(initial);
+
+  @override
+  Future<List<ColorModel>> build() async => _items;
+
+  @override
+  Future<void> clearHistory() async {
+    _items = [];
+    state = const AsyncData([]);
   }
 }

@@ -31,6 +31,8 @@ class FakeCameraController extends ValueNotifier<CameraValue>
   );
 
   int startImageStreamCount = 0;
+  final List<FlashMode> flashModesSet = [];
+  bool throwOnSetFlashMode = false;
 
   @override
   CameraDescription get description => value.description;
@@ -47,7 +49,12 @@ class FakeCameraController extends ValueNotifier<CameraValue>
   Future<void> stopImageStream() async {}
 
   @override
-  Future<void> setFlashMode(FlashMode mode) async {}
+  Future<void> setFlashMode(FlashMode mode) async {
+    if (throwOnSetFlashMode) {
+      throw Exception('Flash unsupported');
+    }
+    flashModesSet.add(mode);
+  }
 
   @override
   Future<double> getMinZoomLevel() async => 1.0;
