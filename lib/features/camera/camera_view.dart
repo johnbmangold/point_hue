@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:point_hue/core/router.dart';
 import 'package:point_hue/core/theme.dart';
 import 'package:point_hue/features/camera/camera_controller.dart';
 import 'package:point_hue/features/color/color_detector.dart';
@@ -20,7 +21,7 @@ class CameraView extends ConsumerStatefulWidget {
 }
 
 class _CameraViewState extends ConsumerState<CameraView>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, RouteAware {
   double _currentZoom = 1.0;
   double _baseZoom = 1.0;
 
@@ -32,16 +33,47 @@ class _CameraViewState extends ConsumerState<CameraView>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null) {
+      routeObserver.subscribe(this, route);
+    }
+  }
+
+  @override
   void dispose() {
+    routeObserver.unsubscribe(this);
     WidgetsBinding.instance.removeObserver(this);
     WakelockPlus.disable();
     super.dispose();
   }
 
   @override
+  void didPushNext() {
+    final cameraState = ref.read(cameraProvider).value;
+    if (cameraState != null) {
+      _stopStreamSafely(cameraState.controller);
+    }
+    WakelockPlus.disable();
+  }
+
+  @override
+  void didPopNext() {
+    WakelockPlus.enable();
+    final cameraState = ref.read(cameraProvider).value;
+    if (cameraState != null && cameraState.controller.value.isInitialized) {
+      ref
+          .read(colorDetectorProvider.notifier)
+          .startDetection(cameraState.controller);
+    }
+  }
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final cameraAsync = ref.read(cameraProvider);
     final cameraState = cameraAsync.value;
+    final isCurrentRoute = ModalRoute.of(context)?.isCurrent ?? true;
 
     switch (state) {
       case AppLifecycleState.inactive:
@@ -49,7 +81,12 @@ class _CameraViewState extends ConsumerState<CameraView>
         if (cameraState != null) {
           _stopStreamSafely(cameraState.controller);
         }
+        if (state == AppLifecycleState.paused) {
+          WakelockPlus.disable();
+        }
       case AppLifecycleState.resumed:
+        if (!isCurrentRoute) return;
+        WakelockPlus.enable();
         if (cameraState == null && !cameraAsync.isLoading) {
           ref.invalidate(cameraProvider);
         } else if (cameraState != null &&
@@ -263,7 +300,7 @@ class _PermissionDeniedView extends StatelessWidget {
             Icon(
               Icons.camera_alt_outlined,
               size: 64,
-              color: theme.colorScheme.outline,
+              color: theme.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 16),
             Text(
@@ -278,7 +315,7 @@ class _PermissionDeniedView extends StatelessWidget {
               'PointHue needs camera access to '
               'detect colors from your surroundings.',
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.outline,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),
@@ -334,28 +371,31 @@ class _CameraActionButton extends StatelessWidget {
             ),
         ],
       ),
-      child: FloatingActionButton(
-        heroTag: heroTag,
-        mini: true,
-        elevation: 0,
-        highlightElevation: 2,
-        backgroundColor: isActive
-            ? overlayTheme.activeIndicator
-            : const Color(0x66000000),
-        shape: CircleBorder(
-          side: BorderSide(
-            color: isActive
-                ? Colors.white
-                : Colors.white.withValues(alpha: 0.3),
-            width: 1,
+      child: SizedBox(
+        width: 48,
+        height: 48,
+        child: FloatingActionButton(
+          heroTag: heroTag,
+          elevation: 0,
+          highlightElevation: 2,
+          backgroundColor: isActive
+              ? overlayTheme.activeIndicator
+              : const Color(0x66000000),
+          shape: CircleBorder(
+            side: BorderSide(
+              color: isActive
+                  ? Colors.white
+                  : Colors.white.withValues(alpha: 0.3),
+              width: 1,
+            ),
           ),
-        ),
-        tooltip: tooltip,
-        onPressed: onPressed,
-        child: Icon(
-          icon,
-          color: isActive ? Colors.black87 : overlayTheme.overlayIcon,
-          size: 20,
+          tooltip: tooltip,
+          onPressed: onPressed,
+          child: Icon(
+            icon,
+            color: isActive ? Colors.black87 : overlayTheme.overlayIcon,
+            size: 22,
+          ),
         ),
       ),
     );
@@ -401,6 +441,14 @@ class _ReticleOverlayState extends ConsumerState<ReticleOverlay>
     final overlay = Theme.of(context).extension<PointHueOverlayTheme>()!;
     final isLocked = colorModel.isLocked;
     final sampledColor = colorModel.toColor();
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final shouldAnimate = !isLocked && !disableAnimations;
+
+    if (shouldAnimate && !_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    } else if (!shouldAnimate && _controller.isAnimating) {
+      _controller.stop();
+    }
 
     return Center(
       child: Semantics(
@@ -408,19 +456,21 @@ class _ReticleOverlayState extends ConsumerState<ReticleOverlay>
         child: AnimatedBuilder(
           animation: _pulseAnimation,
           builder: (context, child) {
-            final scale = isLocked ? 1.0 : _pulseAnimation.value;
+            final scale = shouldAnimate ? _pulseAnimation.value : 1.0;
             return Transform.scale(
               scale: scale,
-              child: SizedBox(
-                width: 64,
-                height: 64,
-                child: CustomPaint(
-                  painter: _ReticlePainter(
-                    reticleColor: isLocked
-                        ? (overlay.activeIndicator)
-                        : overlay.reticle,
-                    centerColor: sampledColor,
-                    isLocked: isLocked,
+              child: RepaintBoundary(
+                child: SizedBox(
+                  width: 64,
+                  height: 64,
+                  child: CustomPaint(
+                    painter: _ReticlePainter(
+                      reticleColor: isLocked
+                          ? (overlay.activeIndicator)
+                          : overlay.reticle,
+                      centerColor: sampledColor,
+                      isLocked: isLocked,
+                    ),
                   ),
                 ),
               ),

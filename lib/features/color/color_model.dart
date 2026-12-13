@@ -116,9 +116,9 @@ abstract class ColorModel with _$ColorModel {
   double get relativeLuminance => toColor().computeLuminance();
 
   /// Returns [Colors.white] or [Colors.black] depending
-  /// on which provides better contrast.
+  /// on which provides better WCAG 2.1 contrast.
   Color get contrastForeground =>
-      relativeLuminance > 0.5 ? Colors.black : Colors.white;
+      relativeLuminance > 0.179 ? Colors.black : Colors.white;
 
   /// Euclidean distance to [other] in RGB space.
   double distanceTo(ColorModel other) {

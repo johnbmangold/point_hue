@@ -6,7 +6,14 @@ import 'package:point_hue/features/color/color_detail_screen.dart';
 
 part 'router.g.dart';
 
-final goRouter = GoRouter(initialLocation: '/', routes: $appRoutes);
+final RouteObserver<ModalRoute<void>> routeObserver =
+    RouteObserver<ModalRoute<void>>();
+
+final goRouter = GoRouter(
+  initialLocation: '/',
+  observers: [routeObserver],
+  routes: $appRoutes,
+);
 
 @TypedGoRoute<HomeRoute>(
   path: '/',

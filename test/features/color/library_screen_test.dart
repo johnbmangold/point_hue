@@ -173,6 +173,36 @@ void main() {
 
     expect(find.text('Test Red'), findsOneWidget);
   });
+
+  testWidgets('Saved item has accessible delete button with Undo', (
+    tester,
+  ) async {
+    final notifier = FakeMutableLibraryNotifier([
+      const ColorModel(hex: '#FF0000', r: 255, g: 0, b: 0, name: 'Test Red'),
+    ]);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          colorLibraryProvider.overrideWith(() => notifier),
+          colorHistoryProvider.overrideWith(() => FakeHistoryNotifier()),
+        ],
+        child: MaterialApp(
+          theme: PointHueTheme.light,
+          home: const LibraryScreen(),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Remove from library'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Remove from library'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Test Red'), findsNothing);
+    expect(find.text('Undo'), findsOneWidget);
+  });
 }
 
 class FakeLibraryNotifier extends ColorLibraryNotifier {

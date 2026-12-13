@@ -17,16 +17,9 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colorModel = ref.watch(colorDetectorProvider);
-
     // Keep providers alive while on this screen.
-    ref.watch(colorLibraryProvider);
-    ref.watch(colorHistoryProvider);
-
-    final libraryNotifier = ref.read(colorLibraryProvider.notifier);
-    final historyNotifier = ref.read(colorHistoryProvider.notifier);
     final savedColors = ref.watch(colorLibraryProvider).value ?? [];
-    final isAlreadySaved = savedColors.any((c) => c.hex == colorModel.hex);
+    ref.watch(colorHistoryProvider);
     final overlay = Theme.of(context).extension<PointHueOverlayTheme>()!;
 
     return Scaffold(
@@ -39,80 +32,89 @@ class HomeScreen extends ConsumerWidget {
             top: MediaQuery.of(context).padding.top + 8,
             left: 16,
             right: 16,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(24),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: overlay.hudBackground,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.15),
-                      width: 1,
+            child: RepaintBoundary(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.25),
-                        blurRadius: 16,
-                        offset: const Offset(0, 4),
+                    decoration: BoxDecoration(
+                      color: overlay.hudBackground,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.15),
+                        width: 1,
                       ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      IconButton(
-                        icon: Badge(
-                          isLabelVisible: savedColors.isNotEmpty,
-                          label: Text('${savedColors.length}'),
-                          child: const Icon(
-                            Icons.collections_bookmark,
-                            color: Colors.white,
-                          ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.25),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
                         ),
-                        tooltip: 'Color library',
-                        onPressed: () => const LibraryRoute().go(context),
-                      ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 250),
-                            width: 10,
-                            height: 10,
-                            decoration: BoxDecoration(
-                              color: colorModel.toColor(),
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: colorModel.toColor().withValues(
-                                    alpha: 0.8,
-                                  ),
-                                  blurRadius: 8,
-                                ),
-                              ],
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        IconButton(
+                          icon: Badge(
+                            isLabelVisible: savedColors.isNotEmpty,
+                            label: Text('${savedColors.length}'),
+                            child: const Icon(
+                              Icons.collections_bookmark,
+                              color: Colors.white,
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'PointHue',
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 0.5,
-                                ),
-                          ),
-                        ],
-                      ),
-                      // Balance the row layout.
-                      const SizedBox(width: 48),
-                    ],
+                          tooltip: 'Color library',
+                          onPressed: () => const LibraryRoute().go(context),
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Consumer(
+                              builder: (context, ref, _) {
+                                final liveColor = ref.watch(
+                                  colorDetectorProvider.select(
+                                    (c) => c.toColor(),
+                                  ),
+                                );
+                                return AnimatedContainer(
+                                  duration: const Duration(milliseconds: 250),
+                                  width: 10,
+                                  height: 10,
+                                  decoration: BoxDecoration(
+                                    color: liveColor,
+                                    shape: BoxShape.circle,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: liveColor.withValues(alpha: 0.8),
+                                        blurRadius: 8,
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'PointHue',
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 0.5,
+                                  ),
+                            ),
+                          ],
+                        ),
+                        // Balance the row layout.
+                        const SizedBox(width: 48),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -120,14 +122,74 @@ class HomeScreen extends ConsumerWidget {
           ),
 
           // Bottom Info Card with slide-up entrance.
-          _AnimatedColorInfoCard(
+          const _AnimatedColorInfoCard(),
+        ],
+      ),
+    );
+  }
+}
+
+/// Animates the [ColorInfoCard] with a slide-up
+/// and fade-in entrance.
+class _AnimatedColorInfoCard extends ConsumerStatefulWidget {
+  const _AnimatedColorInfoCard();
+
+  @override
+  ConsumerState<_AnimatedColorInfoCard> createState() =>
+      _AnimatedColorInfoCardState();
+}
+
+class _AnimatedColorInfoCardState
+    extends ConsumerState<_AnimatedColorInfoCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<Offset> _slideAnimation;
+  late final Animation<double> _fadeAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(0, 1),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+    _fadeAnimation = CurvedAnimation(parent: _controller, curve: Curves.easeIn);
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorModel = ref.watch(colorDetectorProvider);
+    final savedColors = ref.watch(colorLibraryProvider).value ?? [];
+    final isAlreadySaved = savedColors.any((c) => c.hex == colorModel.hex);
+    final libraryNotifier = ref.read(colorLibraryProvider.notifier);
+    final historyNotifier = ref.read(colorHistoryProvider.notifier);
+
+    return Positioned(
+      bottom: MediaQuery.of(context).viewPadding.bottom + 20,
+      left: 16,
+      right: 16,
+      child: SlideTransition(
+        position: _slideAnimation,
+        child: FadeTransition(
+          opacity: _fadeAnimation,
+          child: ColorInfoCard(
             colorModel: colorModel,
             isAlreadySaved: isAlreadySaved,
             onLock: () {
               HapticFeedback.mediumImpact();
               final wasLocked = colorModel.isLocked;
               ref.read(colorDetectorProvider.notifier).toggleLock();
-              // Record to history when locking.
               if (!wasLocked) {
                 historyNotifier.addRecord(colorModel);
               }
@@ -158,77 +220,6 @@ class HomeScreen extends ConsumerWidget {
                 duration: const Duration(seconds: 1),
               );
             },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Animates the [ColorInfoCard] with a slide-up
-/// and fade-in entrance.
-class _AnimatedColorInfoCard extends StatefulWidget {
-  final ColorModel colorModel;
-  final bool isAlreadySaved;
-  final VoidCallback onLock;
-  final VoidCallback onSave;
-  final VoidCallback onCopyHex;
-
-  const _AnimatedColorInfoCard({
-    required this.colorModel,
-    required this.isAlreadySaved,
-    required this.onLock,
-    required this.onSave,
-    required this.onCopyHex,
-  });
-
-  @override
-  State<_AnimatedColorInfoCard> createState() => _AnimatedColorInfoCardState();
-}
-
-class _AnimatedColorInfoCardState extends State<_AnimatedColorInfoCard>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<Offset> _slideAnimation;
-  late final Animation<double> _fadeAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 600),
-    );
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 1),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
-    _fadeAnimation = CurvedAnimation(parent: _controller, curve: Curves.easeIn);
-    _controller.forward();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned(
-      bottom: MediaQuery.of(context).viewPadding.bottom + 20,
-      left: 16,
-      right: 16,
-      child: SlideTransition(
-        position: _slideAnimation,
-        child: FadeTransition(
-          opacity: _fadeAnimation,
-          child: ColorInfoCard(
-            colorModel: widget.colorModel,
-            isAlreadySaved: widget.isAlreadySaved,
-            onLock: widget.onLock,
-            onSave: widget.onSave,
-            onCopyHex: widget.onCopyHex,
           ),
         ),
       ),
@@ -261,29 +252,30 @@ class ColorInfoCard extends StatelessWidget {
     final currentColor = colorModel.toColor();
     final hexRaw = colorModel.hex.replaceAll('#', '');
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          // Dynamic ambient color backlight glow
-          BoxShadow(
-            color: currentColor.withValues(alpha: 0.35),
-            blurRadius: 30,
-            spreadRadius: -2,
-            offset: const Offset(0, 10),
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
-            blurRadius: 20,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+    return RepaintBoundary(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: [
+            // Dynamic ambient color backlight glow
+            BoxShadow(
+              color: currentColor.withValues(alpha: 0.35),
+              blurRadius: 18,
+              spreadRadius: -2,
+              offset: const Offset(0, 8),
+            ),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.25),
+              blurRadius: 16,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
           child: Card(
             elevation: 0,
             margin: EdgeInsets.zero,
@@ -352,18 +344,23 @@ class ColorInfoCard extends StatelessWidget {
                             Row(
                               children: [
                                 Flexible(
-                                  child: GestureDetector(
-                                    onTap: () =>
-                                        ColorDetailRoute(hex: hexRaw)
-                                            .go(context),
-                                    child: Text(
-                                      colorModel.name,
-                                      style: theme.textTheme.titleMedium
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                            letterSpacing: -0.2,
-                                          ),
-                                      overflow: TextOverflow.ellipsis,
+                                  child: Semantics(
+                                    button: true,
+                                    label: 'Inspect ${colorModel.name}',
+                                    child: InkWell(
+                                      onTap: () =>
+                                          ColorDetailRoute(hex: hexRaw)
+                                              .go(context),
+                                      borderRadius: BorderRadius.circular(6),
+                                      child: Text(
+                                        colorModel.name,
+                                        style: theme.textTheme.titleMedium
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.bold,
+                                              letterSpacing: -0.2,
+                                            ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -383,28 +380,36 @@ class ColorInfoCard extends StatelessWidget {
                               child: InkWell(
                                 onTap: onCopyHex,
                                 borderRadius: BorderRadius.circular(6),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 2,
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minHeight: 40,
                                   ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        colorModel.hex,
-                                        style: theme.textTheme.bodyMedium
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w600,
-                                              fontFamily: 'monospace',
-                                            ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Icon(
-                                        Icons.copy,
-                                        size: 14,
-                                        color: theme.textTheme.bodySmall?.color,
-                                      ),
-                                    ],
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 8,
+                                      horizontal: 4,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          colorModel.hex,
+                                          style: theme.textTheme.bodyMedium
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w600,
+                                                fontFamily: 'monospace',
+                                              ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Icon(
+                                          Icons.copy,
+                                          size: 14,
+                                          color: theme
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
@@ -509,6 +514,7 @@ class ColorInfoCard extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }
@@ -535,7 +541,7 @@ class _LockedBadge extends StatelessWidget {
       child: Text(
         'LOCKED',
         style: theme.textTheme.labelSmall?.copyWith(
-          fontSize: 9,
+          fontSize: 11,
           fontWeight: FontWeight.bold,
           letterSpacing: 0.5,
           color: theme.colorScheme.primary,
@@ -577,7 +583,7 @@ class _AnimatedRgbItem extends StatelessWidget {
               label,
               style: theme.textTheme.labelSmall?.copyWith(
                 fontWeight: FontWeight.bold,
-                color: theme.colorScheme.outline,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ],

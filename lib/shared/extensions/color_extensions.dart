@@ -33,7 +33,7 @@ class ColorNames {
     double minDistance = double.infinity;
 
     for (final item in _precomputedNamedColors) {
-      final distance = _labDistance(lab, item.lab);
+      final distance = _labDistanceSquared(lab, item.lab);
 
       if (distance < minDistance) {
         minDistance = distance;
@@ -59,12 +59,12 @@ class ColorNames {
         .toList();
   }
 
-  // CIELAB distance (Delta E 1976)
-  static double _labDistance(_LabColor c1, _LabColor c2) {
+  // Squared CIELAB distance (Delta E 1976^2) — avoids 700+ sqrt calls per match.
+  static double _labDistanceSquared(_LabColor c1, _LabColor c2) {
     final dl = c1.l - c2.l;
     final da = c1.a - c2.a;
     final db = c1.b - c2.b;
-    return math.sqrt(dl * dl + da * da + db * db);
+    return dl * dl + da * da + db * db;
   }
 
   static _LabColor _rgbToLab(Color color) {

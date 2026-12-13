@@ -67,6 +67,20 @@ void main() {
     test('contrastForeground returns white for dark colors', () {
       const black = ColorModel(hex: '#000000', r: 0, g: 0, b: 0, name: 'Black');
       expect(black.contrastForeground, Colors.white);
+
+      const navy = ColorModel(hex: '#000080', r: 0, g: 0, b: 128, name: 'Navy');
+      expect(navy.contrastForeground, Colors.white);
+    });
+
+    test('contrastForeground uses WCAG crossover for mid-tone colors', () {
+      const orange = ColorModel(
+        hex: '#FFA500',
+        r: 255,
+        g: 165,
+        b: 0,
+        name: 'Orange',
+      );
+      expect(orange.contrastForeground, Colors.black);
     });
 
     test('complementary returns opposite color', () {

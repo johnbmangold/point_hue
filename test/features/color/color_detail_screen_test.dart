@@ -164,6 +164,29 @@ void main() {
       'Color(red: 255.0 / 255.0, green: 128.0 / 255.0, blue: 0.0 / 255.0)',
     );
   });
+
+  testWidgets('contrast badges display AA Large for 3:1 to 4.5:1 ratios', (
+    tester,
+  ) async {
+    // #888888 has ~3.54:1 contrast with white (AA Large) and ~5.92:1 with black (AA).
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          colorLibraryProvider.overrideWith(() => FakeLibraryNotifier([])),
+          colorHistoryProvider.overrideWith(() => FakeHistoryNotifier()),
+        ],
+        child: MaterialApp(
+          theme: PointHueTheme.light,
+          home: const ColorDetailScreen(hex: '888888'),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    expect(find.text('AA Large'), findsOneWidget);
+    expect(find.text('AA'), findsOneWidget);
+  });
 }
 
 class FakeLibraryNotifier extends ColorLibraryNotifier {

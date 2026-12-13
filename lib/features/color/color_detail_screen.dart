@@ -31,9 +31,8 @@ class ColorDetailScreen extends ConsumerWidget {
     final contrastWithBlack = _calculateContrast(color, Colors.black);
 
     final theme = Theme.of(context);
-    final isLight =
-        ThemeData.estimateBrightnessForColor(color) == Brightness.light;
-    final textColor = isLight ? Colors.black87 : Colors.white;
+    final textColor = colorModel.contrastForeground;
+    final isLight = textColor == Colors.black;
     final overlay = theme.extension<PointHueOverlayTheme>()!;
 
     final savedColors = ref.watch(colorLibraryProvider).value ?? [];
@@ -249,7 +248,7 @@ class ColorDetailScreen extends ConsumerWidget {
                       Text(
                         'Complementary',
                         style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.outline,
+                          color: theme.colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -274,7 +273,7 @@ class ColorDetailScreen extends ConsumerWidget {
                       Text(
                         'Analogous',
                         style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.outline,
+                          color: theme.colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -294,7 +293,7 @@ class ColorDetailScreen extends ConsumerWidget {
                       Text(
                         'Triadic',
                         style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.outline,
+                          color: theme.colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -314,7 +313,7 @@ class ColorDetailScreen extends ConsumerWidget {
                       Text(
                         'Monochromatic Shades',
                         style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.outline,
+                          color: theme.colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -327,37 +326,41 @@ class ColorDetailScreen extends ConsumerWidget {
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 2,
                                 ),
-                                child: InkWell(
-                                  onTap: () => _copyHex(context, shade),
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Container(
-                                        height: 44,
-                                        decoration: BoxDecoration(
-                                          color: shade,
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                          border: Border.all(
-                                            color: theme.dividerColor
-                                                .withValues(alpha: 0.3),
+                                child: Semantics(
+                                  button: true,
+                                  label: 'Copy shade ${_formatHex(shade)}',
+                                  child: InkWell(
+                                    onTap: () => _copyHex(context, shade),
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          height: 44,
+                                          decoration: BoxDecoration(
+                                            color: shade,
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                            border: Border.all(
+                                              color: theme.dividerColor
+                                                  .withValues(alpha: 0.3),
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(
-                                          _formatHex(shade),
-                                          style: theme.textTheme.labelSmall
-                                              ?.copyWith(
-                                                fontFamily: 'monospace',
-                                              ),
+                                        const SizedBox(height: 4),
+                                        FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            _formatHex(shade),
+                                            style: theme.textTheme.labelSmall
+                                                ?.copyWith(
+                                                  fontFamily: 'monospace',
+                                                ),
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
@@ -573,38 +576,42 @@ class _HarmonySwatch extends StatelessWidget {
                 '${(color.b * 255).round().toRadixString(16).padLeft(2, '0')}'
             .toUpperCase();
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: Theme.of(context).dividerColor,
-                width: 1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: color.withValues(alpha: 0.35),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
+    return Semantics(
+      button: true,
+      label: 'Copy ${label ?? 'harmony'} color $hexString',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: Theme.of(context).dividerColor,
+                  width: 1,
                 ),
-              ],
+                boxShadow: [
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.35),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label ?? hexString,
-            style: Theme.of(context).textTheme.labelSmall
-                ?.copyWith(fontFamily: 'monospace'),
-          ),
-        ],
+            const SizedBox(height: 4),
+            Text(
+              label ?? hexString,
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(fontFamily: 'monospace'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -683,33 +690,44 @@ class _ValueRow extends StatelessWidget {
           Text(
             label,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.outline,
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          InkWell(
-            onTap: onTapCopy,
-            borderRadius: BorderRadius.circular(4),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    value,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      fontFamily: 'monospace',
-                    ),
+          Semantics(
+            button: onTapCopy != null,
+            label: onTapCopy != null ? 'Copy $label value $value' : null,
+            child: InkWell(
+              onTap: onTapCopy,
+              borderRadius: BorderRadius.circular(4),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44, minWidth: 48),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
                   ),
-                  if (onTapCopy != null) ...[
-                    const SizedBox(width: 4),
-                    Icon(
-                      Icons.copy,
-                      size: 13,
-                      color: theme.colorScheme.outline,
-                    ),
-                  ],
-                ],
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Text(
+                        value,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          fontFamily: 'monospace',
+                        ),
+                      ),
+                      if (onTapCopy != null) ...[
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.copy,
+                          size: 13,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -738,6 +756,16 @@ class _ContrastRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final passesAA = ratio >= 4.5;
     final passesAAA = ratio >= 7.0;
+    final passesAALarge = ratio >= 3.0;
+
+    final badgeColor = passesAA
+        ? overlay.successColor
+        : passesAALarge
+        ? overlay.activeIndicator
+        : theme.colorScheme.error;
+    final badgeTextColor = passesAA || passesAALarge
+        ? (badgeColor.computeLuminance() > 0.179 ? Colors.black : Colors.white)
+        : theme.colorScheme.onError;
 
     return Padding(
       padding: EdgeInsets.only(bottom: isLast ? 0 : 16),
@@ -746,7 +774,7 @@ class _ContrastRow extends StatelessWidget {
           Text(
             label,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.outline,
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
           const Spacer(),
@@ -762,15 +790,19 @@ class _ContrastRow extends StatelessWidget {
                 ? 'Passes WCAG AAA'
                 : passesAA
                 ? 'Passes WCAG AA'
+                : passesAALarge
+                ? 'Passes WCAG AA for large text'
                 : 'Fails WCAG',
             child: _Badge(
               text: passesAAA
                   ? 'AAA'
                   : passesAA
                   ? 'AA'
+                  : passesAALarge
+                  ? 'AA Large'
                   : 'FAIL',
-              color: passesAA ? overlay.successColor : theme.colorScheme.error,
-              textColor: passesAA ? Colors.white : theme.colorScheme.onError,
+              color: badgeColor,
+              textColor: badgeTextColor,
             ),
           ),
         ],
@@ -800,9 +832,8 @@ class _Badge extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: TextStyle(
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
           color: textColor,
-          fontSize: 10,
           fontWeight: FontWeight.bold,
         ),
       ),

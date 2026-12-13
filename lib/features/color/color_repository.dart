@@ -10,10 +10,14 @@ part 'color_repository.g.dart';
 @riverpod
 class ColorLibraryNotifier extends _$ColorLibraryNotifier {
   static const _key = 'color_library';
+  SharedPreferences? _prefs;
+
+  Future<SharedPreferences> _getPrefs() async =>
+      _prefs ??= await SharedPreferences.getInstance();
 
   @override
   Future<List<ColorModel>> build() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     final data = prefs.getStringList(_key) ?? [];
     return _decodeColorList(data);
   }
@@ -25,7 +29,7 @@ class ColorLibraryNotifier extends _$ColorLibraryNotifier {
     final newList = [color.copyWith(timestamp: DateTime.now()), ...colors];
     state = AsyncData(newList);
 
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     await prefs.setStringList(
       _key,
       newList.map((e) => jsonEncode(e.toJson())).toList(),
@@ -37,7 +41,7 @@ class ColorLibraryNotifier extends _$ColorLibraryNotifier {
     final newList = colors.where((c) => c.hex != hex).toList();
     state = AsyncData(newList);
 
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     await prefs.setStringList(
       _key,
       newList.map((e) => jsonEncode(e.toJson())).toList(),
@@ -49,10 +53,14 @@ class ColorLibraryNotifier extends _$ColorLibraryNotifier {
 class ColorHistoryNotifier extends _$ColorHistoryNotifier {
   static const _key = 'color_history';
   static const _maxItems = 20;
+  SharedPreferences? _prefs;
+
+  Future<SharedPreferences> _getPrefs() async =>
+      _prefs ??= await SharedPreferences.getInstance();
 
   @override
   Future<List<ColorModel>> build() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     final data = prefs.getStringList(_key) ?? [];
     return _decodeColorList(data);
   }
@@ -67,7 +75,7 @@ class ColorHistoryNotifier extends _$ColorHistoryNotifier {
 
     state = AsyncData(newList);
 
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     await prefs.setStringList(
       _key,
       newList.map((e) => jsonEncode(e.toJson())).toList(),
@@ -76,7 +84,7 @@ class ColorHistoryNotifier extends _$ColorHistoryNotifier {
 
   Future<void> clearHistory() async {
     state = const AsyncData([]);
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     await prefs.remove(_key);
   }
 }

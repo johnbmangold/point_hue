@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -231,7 +232,7 @@ class _ColorList extends ConsumerWidget {
                 Icon(
                   Icons.search_off,
                   size: 48,
-                  color: theme.colorScheme.outline,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(height: 12),
                 Text(
@@ -247,6 +248,7 @@ class _ColorList extends ConsumerWidget {
         for (int i = 0; i < filtered.length; i++) {
           firstIndexByHex.putIfAbsent(filtered[i].hex, () => i);
         }
+        final savedHexes = savedColors.map((c) => c.hex).toSet();
 
         Widget content;
         if (isGridView) {
@@ -261,7 +263,7 @@ class _ColorList extends ConsumerWidget {
             itemCount: filtered.length,
             itemBuilder: (context, index) {
               final color = filtered[index];
-              final isSaved = savedColors.any((c) => c.hex == color.hex);
+              final isSaved = savedHexes.contains(color.hex);
               return _ColorGridCard(
                 color: color,
                 theme: theme,
@@ -301,7 +303,7 @@ class _ColorList extends ConsumerWidget {
             itemCount: filtered.length,
             itemBuilder: (context, index) {
               final color = filtered[index];
-              final isSaved = savedColors.any((c) => c.hex == color.hex);
+              final isSaved = savedHexes.contains(color.hex);
 
               return _ColorCard(
                 color: color,
@@ -405,14 +407,14 @@ class _ColorGridCard extends StatelessWidget {
                   icon: const Icon(
                     Icons.delete_outline,
                     color: Colors.white,
-                    size: 16,
+                    size: 18,
                   ),
                   tooltip: 'Remove from library',
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(
-                    minWidth: 28,
-                    minHeight: 28,
+                    minWidth: 40,
+                    minHeight: 40,
                   ),
                   onPressed: onDelete,
                 ),
@@ -429,14 +431,14 @@ class _ColorGridCard extends StatelessWidget {
                   icon: Icon(
                     isSaved ? Icons.bookmark : Icons.bookmark_border,
                     color: Colors.white,
-                    size: 16,
+                    size: 18,
                   ),
                   tooltip: isSaved ? 'Remove from library' : 'Save to library',
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(
-                    minWidth: 28,
-                    minHeight: 28,
+                    minWidth: 40,
+                    minHeight: 40,
                   ),
                   onPressed: onSaveToggle,
                 ),
@@ -517,7 +519,7 @@ class _ColorGridCard extends StatelessWidget {
                     Text(
                       secondaryText,
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.outline,
+                        color: theme.colorScheme.onSurfaceVariant,
                         fontFamily: showTimestamp ? null : 'monospace',
                       ),
                       maxLines: 1,
@@ -606,19 +608,32 @@ class _ColorCard extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (allowDelete && onDelete != null)
+              IconButton(
+                icon: Icon(
+                  Icons.delete_outline,
+                  color: theme.colorScheme.onSurfaceVariant,
+                  size: 20,
+                ),
+                tooltip: 'Remove from library',
+                onPressed: () => onDelete!(color),
+              ),
             if (showTimestamp && onSaveToggle != null)
               IconButton(
                 icon: Icon(
                   isSaved ? Icons.bookmark : Icons.bookmark_border,
                   color: isSaved
                       ? theme.colorScheme.primary
-                      : theme.colorScheme.outline,
+                      : theme.colorScheme.onSurfaceVariant,
                   size: 20,
                 ),
                 tooltip: isSaved ? 'In library' : 'Save to library',
                 onPressed: onSaveToggle,
               ),
-            Icon(Icons.chevron_right, color: theme.colorScheme.outline),
+            Icon(
+              Icons.chevron_right,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ],
         ),
         onTap: () {
@@ -629,22 +644,30 @@ class _ColorCard extends StatelessWidget {
     );
 
     if (allowDelete) {
-      return Dismissible(
-        key: ValueKey(color.hex),
-        direction: DismissDirection.endToStart,
-        background: Container(
-          alignment: Alignment.centerRight,
-          padding: const EdgeInsets.only(right: 24),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.error,
-            borderRadius: BorderRadius.circular(16),
+      return Semantics(
+        customSemanticsActions: onDelete != null
+            ? {
+                const CustomSemanticsAction(label: 'Delete'): () =>
+                    onDelete!(color),
+              }
+            : null,
+        child: Dismissible(
+          key: ValueKey(color.hex),
+          direction: DismissDirection.endToStart,
+          background: Container(
+            alignment: Alignment.centerRight,
+            padding: const EdgeInsets.only(right: 24),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.error,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Icon(Icons.delete_outline, color: theme.colorScheme.onError),
           ),
-          child: Icon(Icons.delete_outline, color: theme.colorScheme.onError),
+          onDismissed: (_) {
+            onDelete?.call(color);
+          },
+          child: card,
         ),
-        onDismissed: (_) {
-          onDelete?.call(color);
-        },
-        child: card,
       );
     }
 
@@ -703,7 +726,7 @@ class _EmptyState extends StatelessWidget {
                   : 'Point at something colorful, lock '
                         'the color, and tap save!',
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.outline,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),
