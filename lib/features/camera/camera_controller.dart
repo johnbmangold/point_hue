@@ -2,24 +2,54 @@ import 'dart:developer' as developer;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
-import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-part 'camera_controller.freezed.dart';
-part 'camera_controller.g.dart';
+@immutable
+class CameraState {
+  final CameraController controller;
+  final int currentCameraIndex;
+  final bool isFlashOn;
 
-@freezed
-abstract class CameraState with _$CameraState {
-  const factory CameraState({
-    required CameraController controller,
-    @Default(0) int currentCameraIndex,
-    @Default(false) bool isFlashOn,
-  }) = _CameraState;
+  const CameraState({
+    required this.controller,
+    this.currentCameraIndex = 0,
+    this.isFlashOn = false,
+  });
+
+  CameraState copyWith({
+    CameraController? controller,
+    int? currentCameraIndex,
+    bool? isFlashOn,
+  }) => CameraState(
+    controller: controller ?? this.controller,
+    currentCameraIndex: currentCameraIndex ?? this.currentCameraIndex,
+    isFlashOn: isFlashOn ?? this.isFlashOn,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CameraState &&
+          controller == other.controller &&
+          currentCameraIndex == other.currentCameraIndex &&
+          isFlashOn == other.isFlashOn;
+
+  @override
+  int get hashCode => Object.hash(controller, currentCameraIndex, isFlashOn);
+
+  @override
+  String toString() =>
+      'CameraState(controller: $controller, '
+      'currentCameraIndex: $currentCameraIndex, isFlashOn: $isFlashOn)';
 }
 
-@riverpod
-class CameraNotifier extends _$CameraNotifier {
+final cameraProvider =
+    AsyncNotifierProvider.autoDispose<CameraNotifier, CameraState?>(
+      CameraNotifier.new,
+    );
+
+class CameraNotifier extends AsyncNotifier<CameraState?> {
   @override
   Future<CameraState?> build() async {
     ref.onDispose(() {

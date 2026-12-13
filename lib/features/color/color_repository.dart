@@ -1,14 +1,16 @@
 import 'dart:convert';
 import 'dart:developer' as developer;
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:point_hue/features/color/color_model.dart';
 
-part 'color_repository.g.dart';
+final colorLibraryProvider =
+    AsyncNotifierProvider.autoDispose<ColorLibraryNotifier, List<ColorModel>>(
+      ColorLibraryNotifier.new,
+    );
 
-@riverpod
-class ColorLibraryNotifier extends _$ColorLibraryNotifier {
+class ColorLibraryNotifier extends AsyncNotifier<List<ColorModel>> {
   static const _key = 'color_library';
   SharedPreferences? _prefs;
 
@@ -49,8 +51,12 @@ class ColorLibraryNotifier extends _$ColorLibraryNotifier {
   }
 }
 
-@riverpod
-class ColorHistoryNotifier extends _$ColorHistoryNotifier {
+final colorHistoryProvider =
+    AsyncNotifierProvider.autoDispose<ColorHistoryNotifier, List<ColorModel>>(
+      ColorHistoryNotifier.new,
+    );
+
+class ColorHistoryNotifier extends AsyncNotifier<List<ColorModel>> {
   static const _key = 'color_history';
   static const _maxItems = 20;
   SharedPreferences? _prefs;

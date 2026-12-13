@@ -1,4 +1,3 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Overlay theme extension for camera-overlay UI
@@ -156,7 +155,6 @@ class PointHueTheme {
       brightness: Brightness.light,
     ),
     scaffoldBackgroundColor: galleryWhite,
-    fontFamily: GoogleFonts.outfit().fontFamily,
     appBarTheme: const AppBarTheme(
       centerTitle: true,
       elevation: 0,
@@ -198,7 +196,6 @@ class PointHueTheme {
       brightness: Brightness.dark,
     ),
     scaffoldBackgroundColor: darkCharcoal,
-    fontFamily: GoogleFonts.outfit().fontFamily,
     appBarTheme: const AppBarTheme(
       centerTitle: true,
       elevation: 0,

@@ -4,54 +4,61 @@ import 'package:point_hue/features/home/home_screen.dart';
 import 'package:point_hue/features/color/library_screen.dart';
 import 'package:point_hue/features/color/color_detail_screen.dart';
 
-part 'router.g.dart';
-
 final RouteObserver<ModalRoute<void>> routeObserver =
     RouteObserver<ModalRoute<void>>();
 
 final goRouter = GoRouter(
   initialLocation: '/',
   observers: [routeObserver],
-  routes: $appRoutes,
+  routes: [
+    GoRoute(
+      path: '/',
+      builder: (context, state) => const HomeScreen(),
+      routes: [
+        GoRoute(
+          path: 'library',
+          pageBuilder: (context, state) => CustomTransitionPage<void>(
+            key: state.pageKey,
+            child: const LibraryScreen(),
+            transitionsBuilder:
+                (context, animation, secondaryAnimation, child) =>
+                    FadeTransition(opacity: animation, child: child),
+          ),
+        ),
+        GoRoute(
+          path: 'details/:hex',
+          pageBuilder: (context, state) {
+            final hex = state.pathParameters['hex'] ?? '000000';
+            return CustomTransitionPage<void>(
+              key: state.pageKey,
+              child: ColorDetailScreen(hex: hex),
+              transitionsBuilder:
+                  (context, animation, secondaryAnimation, child) =>
+                      FadeTransition(opacity: animation, child: child),
+            );
+          },
+        ),
+      ],
+    ),
+  ],
 );
 
-@TypedGoRoute<HomeRoute>(
-  path: '/',
-  routes: [
-    TypedGoRoute<LibraryRoute>(path: 'library'),
-    TypedGoRoute<ColorDetailRoute>(path: 'details/:hex'),
-  ],
-)
-class HomeRoute extends GoRouteData with $HomeRoute {
+class HomeRoute {
   const HomeRoute();
 
-  @override
-  Widget build(BuildContext context, GoRouterState state) => const HomeScreen();
+  void go(BuildContext context) => context.go('/');
 }
 
-class LibraryRoute extends GoRouteData with $LibraryRoute {
+class LibraryRoute {
   const LibraryRoute();
 
-  @override
-  Page<void> buildPage(BuildContext context, GoRouterState state) =>
-      CustomTransitionPage(
-        key: state.pageKey,
-        child: const LibraryScreen(),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) =>
-            FadeTransition(opacity: animation, child: child),
-      );
+  void go(BuildContext context) => context.go('/library');
 }
 
-class ColorDetailRoute extends GoRouteData with $ColorDetailRoute {
+class ColorDetailRoute {
   final String hex;
   const ColorDetailRoute({required this.hex});
 
-  @override
-  Page<void> buildPage(BuildContext context, GoRouterState state) =>
-      CustomTransitionPage(
-        key: state.pageKey,
-        child: ColorDetailScreen(hex: hex),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) =>
-            FadeTransition(opacity: animation, child: child),
-      );
+  void go(BuildContext context) =>
+      context.go('/details/${Uri.encodeComponent(hex)}');
 }

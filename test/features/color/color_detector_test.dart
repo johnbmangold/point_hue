@@ -3,20 +3,17 @@ import 'dart:typed_data';
 import 'package:camera/camera.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
-import 'package:mockito/mockito.dart';
 import 'package:point_hue/features/color/color_detector.dart';
 
-import 'color_detector_test.mocks.dart';
+import '../../helpers/fake_camera_controller.dart';
 
-@GenerateMocks([CameraController])
 void main() {
   late ProviderContainer container;
-  late MockCameraController mockController;
+  late FakeCameraController mockController;
 
   setUp(() {
     container = ProviderContainer();
-    mockController = MockCameraController();
+    mockController = FakeCameraController();
   });
 
   tearDown(() {
@@ -34,11 +31,9 @@ void main() {
     container.listen(colorDetectorProvider, (_, _) {});
     final notifier = container.read(colorDetectorProvider.notifier);
 
-    when(mockController.startImageStream(any)).thenAnswer((_) async {});
-
     await notifier.startDetection(mockController);
 
-    verify(mockController.startImageStream(any)).called(1);
+    expect(mockController.startImageStreamCount, 1);
   });
 
   test('toggleLock toggles the locked state', () {

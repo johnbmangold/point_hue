@@ -4,11 +4,9 @@ import 'dart:developer' as developer;
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' show Color;
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:point_hue/features/color/color_model.dart';
 import 'package:point_hue/shared/extensions/color_extensions.dart';
-
-part 'color_detector.g.dart';
 
 /// Result of processing a single camera frame in
 /// an isolate.
@@ -52,8 +50,12 @@ class PlaneData {
   });
 }
 
-@riverpod
-class ColorDetectorNotifier extends _$ColorDetectorNotifier {
+final colorDetectorProvider =
+    NotifierProvider.autoDispose<ColorDetectorNotifier, ColorModel>(
+      ColorDetectorNotifier.new,
+    );
+
+class ColorDetectorNotifier extends Notifier<ColorModel> {
   DateTime _lastProcessTime = DateTime.fromMillisecondsSinceEpoch(0);
 
   @override

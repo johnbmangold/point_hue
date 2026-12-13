@@ -1,13 +1,10 @@
 import 'package:camera/camera.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
-import 'package:mockito/mockito.dart';
 import 'package:point_hue/features/camera/camera_controller.dart';
 
-import 'camera_controller_test.mocks.dart';
+import '../../helpers/fake_camera_controller.dart';
 
-@GenerateMocks([CameraController, CameraValue])
 class FakeCameraNotifier extends CameraNotifier {
   final CameraController _controller;
   final bool _isFlashOn;
@@ -51,15 +48,10 @@ class FakeCameraNotifier extends CameraNotifier {
 
 void main() {
   late ProviderContainer container;
-  late MockCameraController mockController;
-  late MockCameraValue mockValue;
+  late FakeCameraController mockController;
 
   setUp(() {
-    mockController = MockCameraController();
-    mockValue = MockCameraValue();
-
-    when(mockController.value).thenReturn(mockValue);
-    when(mockValue.isInitialized).thenReturn(true);
+    mockController = FakeCameraController();
 
     container = ProviderContainer(
       overrides: [

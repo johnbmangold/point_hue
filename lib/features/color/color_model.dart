@@ -1,29 +1,88 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:freezed_annotation/freezed_annotation.dart';
-
-part 'color_model.freezed.dart';
-part 'color_model.g.dart';
 
 /// Represents a detected or saved color with both the raw
 /// sampled values and the closest named-color match.
-@freezed
-abstract class ColorModel with _$ColorModel {
-  const factory ColorModel({
-    required String hex,
-    required int r,
-    required int g,
-    required int b,
-    required String name,
-    @Default(false) bool isLocked,
+@immutable
+class ColorModel {
+  final String hex;
+  final int r;
+  final int g;
+  final int b;
+  final String name;
+  final bool isLocked;
+  final DateTime? timestamp;
+
+  const ColorModel({
+    required this.hex,
+    required this.r,
+    required this.g,
+    required this.b,
+    required this.name,
+    this.isLocked = false,
+    this.timestamp,
+  });
+
+  factory ColorModel.fromJson(Map<String, dynamic> json) => ColorModel(
+    hex: json['hex'] as String,
+    r: (json['r'] as num).toInt(),
+    g: (json['g'] as num).toInt(),
+    b: (json['b'] as num).toInt(),
+    name: json['name'] as String,
+    isLocked: json['isLocked'] as bool? ?? false,
+    timestamp: json['timestamp'] == null
+        ? null
+        : DateTime.parse(json['timestamp'] as String),
+  );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'hex': hex,
+    'r': r,
+    'g': g,
+    'b': b,
+    'name': name,
+    'isLocked': isLocked,
+    'timestamp': timestamp?.toIso8601String(),
+  };
+
+  ColorModel copyWith({
+    String? hex,
+    int? r,
+    int? g,
+    int? b,
+    String? name,
+    bool? isLocked,
     DateTime? timestamp,
-  }) = _ColorModel;
+  }) => ColorModel(
+    hex: hex ?? this.hex,
+    r: r ?? this.r,
+    g: g ?? this.g,
+    b: b ?? this.b,
+    name: name ?? this.name,
+    isLocked: isLocked ?? this.isLocked,
+    timestamp: timestamp ?? this.timestamp,
+  );
 
-  factory ColorModel.fromJson(Map<String, dynamic> json) =>
-      _$ColorModelFromJson(json);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ColorModel &&
+          hex == other.hex &&
+          r == other.r &&
+          g == other.g &&
+          b == other.b &&
+          name == other.name &&
+          isLocked == other.isLocked &&
+          timestamp == other.timestamp;
 
-  const ColorModel._();
+  @override
+  int get hashCode => Object.hash(hex, r, g, b, name, isLocked, timestamp);
+
+  @override
+  String toString() =>
+      'ColorModel(hex: $hex, r: $r, g: $g, b: $b, name: $name, '
+      'isLocked: $isLocked, timestamp: $timestamp)';
 
   /// Reconstructs a [Color] from the stored RGB values.
   Color toColor() => Color.fromARGB(255, r, g, b);

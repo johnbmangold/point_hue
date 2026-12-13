@@ -3,8 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/annotations.dart';
-import 'package:mockito/mockito.dart';
 import 'package:point_hue/features/camera/camera_controller.dart';
 import 'package:point_hue/features/color/color_detector.dart';
 import 'package:point_hue/features/color/color_model.dart';
@@ -12,39 +10,13 @@ import 'package:point_hue/features/color/color_repository.dart';
 import 'package:point_hue/features/home/home_screen.dart';
 import 'package:point_hue/core/theme.dart';
 
-import 'home_screen_test.mocks.dart';
+import '../../helpers/fake_camera_controller.dart';
 
-@GenerateMocks([CameraController])
 void main() {
-  late MockCameraController mockCameraController;
+  late FakeCameraController mockCameraController;
 
   setUp(() {
-    mockCameraController = MockCameraController();
-
-    when(mockCameraController.value).thenReturn(
-      const CameraValue(
-        isInitialized: true,
-        isRecordingVideo: false,
-        isTakingPicture: false,
-        isStreamingImages: false,
-        errorDescription: null,
-        previewSize: Size(100, 100),
-        isRecordingPaused: false,
-        flashMode: FlashMode.off,
-        exposureMode: ExposureMode.auto,
-        focusMode: FocusMode.auto,
-        exposurePointSupported: false,
-        focusPointSupported: false,
-        deviceOrientation: DeviceOrientation.portraitUp,
-        description: CameraDescription(
-          name: 'cam1',
-          lensDirection: CameraLensDirection.back,
-          sensorOrientation: 90,
-        ),
-      ),
-    );
-
-    when(mockCameraController.buildPreview()).thenReturn(const SizedBox());
+    mockCameraController = FakeCameraController();
 
     // Mock method channels
     const MethodChannel cameraChannel = MethodChannel(
